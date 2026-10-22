@@ -36,7 +36,7 @@ type BookingState = {
 };
 
 const STEPS = ["Service", "Size", "Date", "Time", "Your details"];
-const WHATSAPP_NUMBER = "+46737350019";
+const WHATSAPP_NUMBER = "+46739958307";
 
 function parseVariants(json?: string): SizeVariant[] {
   if (!json) return [];
@@ -267,7 +267,7 @@ function DatePicker({ onSelect }: { onSelect: (date: string) => void }) {
       </div>
       <div className="booking-notice">
         <p>📅 Appointments should only be booked two days in advance to ensure availability.</p>
-        <p>💬 For impromptu bookings, <a href={`https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}`} style={{ color: "var(--gold)" }}>contact Ami directly</a> to confirm availability.</p>
+        <p>💬 For impromptu bookings, <a href={`https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}`} style={{ color: "var(--gold)" }}>contact Mel directly</a> to confirm availability.</p>
       </div>
     </div>
   );
@@ -419,8 +419,8 @@ export default function BookingWizard() {
   return (
     <div className="page-shell">
       <header className="salon-header">
-        <div className="salon-name">BraidsInBorås</div>
-        <div className="salon-tagline">Professional braiding · Borås</div>
+        <div className="salon-name"> <em>Melroy</em> Beauty Salon</div>
+        <div className="salon-tagline">Professional braiding · Gothenburg</div>
       </header>
       <div className="booking-notice" style={{ marginBottom: "0.75rem" }}>
         <p>

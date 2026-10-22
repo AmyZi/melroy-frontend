@@ -21,7 +21,7 @@ export default function Nav() {
     <>
       <nav className="nav">
         <Link href="/" className="nav-logo">
-          Braids <em>by Ami</em>
+          <em>Melroy</em> Beauty Salon
         </Link>
 
         {/* Desktop links */}

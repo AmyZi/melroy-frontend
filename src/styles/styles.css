@@ -1,0 +1,628 @@
+/* ==========================================================================
+   Melroy Beauty Salon: homepage styles (mobile-first, minimalist)
+   Imported by src/app/page.tsx only. No inline styles anywhere.
+
+   Design principles
+   · One accent: champagne gold, used as hairlines, buttons and numerals.
+     All reading text is dark ink (gold on pastel is too low-contrast).
+   · Space and type do the work: few boxes, light serif display, calm sans body.
+   · Motion is gentle, optional and switched off for prefers-reduced-motion.
+   · Base rules are written for phones; wider screens are layered on with
+     @media (min-width: …). Prefix "mb-" avoids clashes with globals.css.
+   ========================================================================== */
+
+/* ── 1. Design tokens ─────────────────────────────────────────────────── */
+:root {
+  --mb-blush: #F7E3E3;
+  --mb-mint: #E2ECE9;
+  --mb-ivory: #FAF6F0;
+  --mb-gold: #C5A059;
+  --mb-gold-deep: #A9843D;                    /* hover + large italic accents */
+  --mb-hairline: rgba(197, 160, 89, 0.5);     /* thin gold dividers and frames */
+  --mb-ink: #3A2E2E;
+  --mb-ink-soft: #6B5A5A;
+  --mb-white: #FFFFFF;
+  --mb-deep-pink: #C86D7D;
+
+  --mb-font-heading: "Cormorant Garamond", Georgia, serif;
+  --mb-font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --mb-radius: 20px;
+  --mb-shadow: 0 10px 30px rgba(58, 46, 46, 0.10);
+  --mb-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* ── 2. Page shell ────────────────────────────────────────────────────── */
+.mb-page {
+  background: var(--mb-ivory);
+  color: var(--mb-ink);
+  font-family: var(--mb-font-body);
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-x: clip;
+}
+
+.mb-page h1,
+.mb-page h2,
+.mb-page h3 {
+  font-family: var(--mb-font-heading);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--mb-ink);
+}
+.mb-page h3 { font-weight: 600; }
+.mb-page em { font-style: italic; }
+
+.mb-container { width: min(100% - 2.5rem, 1100px); margin-inline: auto; }
+.mb-container--narrow { width: min(100% - 2.5rem, 760px); }
+
+/* Smooth anchor scrolling, only while the homepage is mounted. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.mb-page) { scroll-behavior: smooth; }
+}
+html:has(.mb-page) { scroll-padding-top: 4.5rem; }
+
+/* The global nav is dark; make it a light frosted bar on the homepage. */
+body:has(.mb-page) .nav {
+  background: rgba(250, 246, 240, 0.86);
+  border-bottom-color: var(--mb-hairline);
+  backdrop-filter: blur(14px);
+}
+body:has(.mb-page) .nav-logo,
+body:has(.mb-page) .nav-link { color: var(--mb-ink); }
+body:has(.mb-page) .hamburger-bar { background: var(--mb-ink); }
+
+/* ── 3. Buttons, links, small text ────────────────────────────────────── */
+.mb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;                           /* comfortable touch target */
+  padding: 0.85rem 1.9rem;
+  border: 1px solid var(--mb-gold);
+  border-radius: 999px;
+  font: 500 0.98rem var(--mb-font-body);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: background 0.25s var(--mb-ease), box-shadow 0.25s var(--mb-ease), transform 0.25s var(--mb-ease);
+}
+.mb-btn--gold {
+  background: var(--mb-gold);
+  color: #2B2020;
+  box-shadow: 0 8px 20px rgba(197, 160, 89, 0.32);
+}
+.mb-btn--gold:hover { background: var(--mb-gold-deep); color: var(--mb-white); transform: translateY(-1px); }
+.mb-btn--ghost { background: transparent; color: var(--mb-ink); }
+.mb-btn--ghost:hover { background: rgba(197, 160, 89, 0.14); }
+
+.mb-link {
+  color: var(--mb-ink);
+  font-weight: 500;
+  text-decoration-color: var(--mb-gold);
+  text-underline-offset: 5px;
+}
+
+.mb-btn:focus-visible,
+.mb-link:focus-visible,
+.mb-faq__item summary:focus-visible,
+.mb-round-link:focus-visible,
+.mb-sticky:focus-visible,
+.mb-chat button:focus-visible,
+.mb-chat input:focus-visible {
+  outline: 3px solid var(--mb-ink);
+  outline-offset: 3px;
+}
+
+.mb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 2.25rem;
+}
+
+.mb-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mb-ink-soft);
+}
+.mb-eyebrow::before,
+.mb-eyebrow--center::after {
+  content: "";
+  width: 1.5rem;
+  height: 1px;
+  background: var(--mb-gold);
+}
+.mb-eyebrow--center { display: flex; justify-content: center; margin-bottom: 0.75rem; }
+
+.mb-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.5rem;
+  background: var(--mb-gold);
+  border-radius: 50%;
+}
+
+/* ── 4. Sections ──────────────────────────────────────────────────────── */
+.mb-section { padding: 4rem 0; }
+.mb-section--tight { padding-top: 0.5rem; }
+.mb-section--blush { background: var(--mb-blush); }
+.mb-section--mint  { background: var(--mb-mint); }
+.mb-section--ivory { background: var(--mb-ivory); }
+
+.mb-section__title {
+  font-size: clamp(2rem, 7vw, 3rem);
+  text-align: center;
+}
+.mb-section__lead {
+  max-width: 34rem;
+  margin: 0.75rem auto 2rem;
+  text-align: center;
+  color: var(--mb-ink-soft);
+}
+
+/* ── 5. Wave dividers: one quiet asymmetric curve with a thin gold line ── */
+.wave { line-height: 0; margin-block: -1px; }
+.wave svg { display: block; width: 100%; height: 40px; }
+.wave--flip svg { transform: scaleX(-1); }
+
+.wave__line {
+  fill: none;
+  stroke: var(--mb-gold);
+  stroke-width: 1;
+  opacity: 0.75;
+  vector-effect: non-scaling-stroke;          /* stays hairline-thin when stretched */
+}
+.wave__fill { stroke: none; }
+
+.wave--from-blush { background: var(--mb-blush); }
+.wave--from-mint  { background: var(--mb-mint); }
+.wave--from-ivory { background: var(--mb-ivory); }
+.wave--to-blush .wave__fill { fill: var(--mb-blush); }
+.wave--to-mint  .wave__fill { fill: var(--mb-mint); }
+.wave--to-ivory .wave__fill { fill: var(--mb-ivory); }
+
+/* ── 6. Hero: full viewport, arched portrait ──────────────────────────── */
+.mb-hero {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;                         /* accounts for mobile browser bars */
+  padding: 2.5rem 0 3.5rem;
+  background:
+    radial-gradient(90% 60% at 85% 0%, #FFF4F1 0%, rgba(255, 244, 241, 0) 70%),
+    var(--mb-blush);
+}
+.mb-hero__inner {
+  display: grid;
+  gap: 2.75rem;
+  justify-items: center;
+  width: min(100% - 2.5rem, 1100px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.mb-hero__media { position: relative; width: min(78vw, 340px); }
+.mb-hero__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border: 1.5px solid var(--mb-gold);
+  border-radius: 999px 999px 28px 28px;       /* arch */
+  overflow: hidden;
+  box-shadow: var(--mb-shadow);
+}
+.mb-hero__img { object-fit: cover; }
+
+/* Small sparkles, purely decorative. */
+.mb-hero__media::before,
+.mb-hero__media::after {
+  position: absolute;
+  color: var(--mb-gold);
+  content: "✦";
+  content: "✦" / "";
+  pointer-events: none;
+}
+.mb-hero__media::before { top: 6%; left: -9%; font-size: 1.5rem; }
+.mb-hero__media::after  { top: 22%; right: -8%; font-size: 0.9rem; }
+
+.mb-hero__chip {
+  position: absolute;
+  left: 50%;
+  bottom: -1.1rem;
+  width: max-content;
+  max-width: 94vw;
+  padding: 0.55rem 1rem;
+  background: var(--mb-white);
+  border: 1px solid var(--mb-hairline);
+  border-radius: 999px;
+  box-shadow: var(--mb-shadow);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.mb-hero__title {
+  margin-top: 1rem;
+  font-size: clamp(2.7rem, 11vw, 4.8rem);
+  letter-spacing: -0.01em;
+}
+.mb-hero__title em { color: var(--mb-gold-deep); }   /* large text: passes 3:1 */
+.mb-hero__sub {
+  margin: 1rem auto 1.75rem;
+  max-width: 28rem;
+  font-family: var(--mb-font-body);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--mb-ink-soft);
+}
+.mb-hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+
+/* ── 7. Signature styles: arched cards, swipe on mobile ───────────────── */
+.mb-scroller {
+  display: flex;
+  gap: 1.1rem;
+  padding: 0.5rem 1.25rem 1.5rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1.25rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.mb-scroller::-webkit-scrollbar { display: none; }
+
+.mb-card {
+  flex: 0 0 70%;                              /* the next card peeks in: hints at swiping */
+  scroll-snap-align: center;
+  text-align: center;
+}
+.mb-card__media {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 1.1rem;
+  border: 1.5px solid var(--mb-gold);
+  border-radius: 999px 999px 20px 20px;
+  overflow: hidden;
+  box-shadow: var(--mb-shadow);
+}
+.mb-card__img { object-fit: cover; transition: transform 0.6s var(--mb-ease); }
+.mb-card__title { font-size: 1.6rem; }
+.mb-card__text { margin: 0.35rem auto 0.8rem; max-width: 18rem; color: var(--mb-ink-soft); font-size: 0.95rem; }
+
+/* ── 8. Why us: open columns separated by hairlines, no boxes ─────────── */
+.mb-trust {
+  margin-top: 2rem;
+  border-top: 1px solid var(--mb-hairline);
+  border-bottom: 1px solid var(--mb-hairline);
+  list-style: none;
+}
+.mb-trust__item { padding: 1.75rem 0.5rem; text-align: center; }
+.mb-trust__item + .mb-trust__item { border-top: 1px solid var(--mb-hairline); }
+.mb-trust__mark { display: block; margin-bottom: 0.5rem; color: var(--mb-gold); font-size: 1rem; }
+.mb-trust__title { margin-bottom: 0.4rem; font-size: 1.4rem; }
+.mb-trust__item p { max-width: 24rem; margin-inline: auto; color: var(--mb-ink-soft); font-size: 0.95rem; }
+
+/* ── 9. Most-booked services: round frames ────────────────────────────── */
+.mb-round-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem 1rem;
+  list-style: none;
+}
+.mb-round-link { display: block; text-align: center; color: inherit; text-decoration: none; }
+.mb-round {
+  position: relative;
+  display: block;
+  width: min(100%, 180px);
+  aspect-ratio: 1;
+  margin: 0 auto 0.9rem;
+  border: 1.5px solid var(--mb-gold);
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: var(--mb-shadow);
+}
+.mb-round__img { object-fit: cover; transition: transform 0.6s var(--mb-ease); }
+.mb-round__name { display: block; font: 600 1.3rem/1.2 var(--mb-font-heading); }
+.mb-round__text { display: block; margin-top: 0.15rem; font-size: 0.85rem; color: var(--mb-ink-soft); }
+
+@media (hover: hover) {
+  .mb-card:hover .mb-card__img,
+  .mb-round-link:hover .mb-round__img { transform: scale(1.05); }
+}
+
+/* ── 10. FAQ: quiet accordion with hairline rows ──────────────────────── */
+.mb-faq { margin-top: 2rem; border-top: 1px solid var(--mb-hairline); }
+.mb-faq__item { border-bottom: 1px solid var(--mb-hairline); }
+.mb-faq__item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 0;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.mb-faq__item summary::-webkit-details-marker { display: none; }
+.mb-faq__item summary::after {
+  content: "+";
+  flex: none;
+  color: var(--mb-gold-deep);
+  font: 300 1.6rem/1 var(--mb-font-body);
+  transition: transform 0.3s var(--mb-ease);
+}
+.mb-faq__item[open] summary::after { transform: rotate(45deg); }
+.mb-faq__item p { padding: 0 2rem 1.25rem 0; color: var(--mb-ink-soft); }
+
+/* ── 11. Booking steps: vertical timeline (horizontal on desktop) ─────── */
+.mb-steps {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.25rem;
+  list-style: none;
+  counter-reset: step;
+}
+.mb-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 1rem;
+  align-items: center;
+  counter-increment: step;
+}
+.mb-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--mb-ivory);
+  border: 1px solid var(--mb-gold);
+  border-radius: 50%;
+  font: 400 1.3rem var(--mb-font-heading);
+}
+.mb-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 2.8rem;
+  bottom: -1.3rem;
+  left: 1.25rem;
+  border-left: 1px solid var(--mb-hairline);
+}
+
+/* ── 12. Footer ───────────────────────────────────────────────────────── */
+.mb-footer {
+  padding: 2rem 1rem 6.5rem;                  /* clearance for the floating buttons */
+  background: var(--mb-blush);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: var(--mb-ink-soft);
+}
+.mb-footer__sep { margin: 0 0.5rem; opacity: 0.4; }
+.mb-footer__credit { opacity: 0.75; }
+.mb-footer__link { color: var(--mb-ink); text-decoration-color: var(--mb-gold); text-underline-offset: 3px; }
+
+/* ── 13. Mobile booking shortcut (appears after the hero) ─────────────── */
+.mb-sticky {
+  position: fixed;
+  left: 16px;
+  right: 88px;                                /* leaves room for the chat button */
+  bottom: 20px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  background: var(--mb-gold);
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(58, 46, 46, 0.22);
+  color: #2B2020;
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(140%);
+  transition: transform 0.4s var(--mb-ease), opacity 0.4s var(--mb-ease), visibility 0.4s;
+}
+.mb-sticky.is-visible { opacity: 1; visibility: visible; transform: none; }
+
+/* ── 14. Chat widget ──────────────────────────────────────────────────── */
+.mb-chat__fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 56px;
+  height: 56px;
+  background: var(--mb-blush);
+  border: 1.5px solid var(--mb-gold);
+  border-radius: 999px;
+  box-shadow: var(--mb-shadow);
+  color: var(--mb-ink);
+  cursor: pointer;
+}
+.mb-chat__fab svg { width: 26px; height: 26px; flex: none; }
+.mb-chat__fab-label { display: none; font: 500 0.95rem var(--mb-font-body); }
+
+.mb-chat__panel {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 88px;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  max-height: min(72vh, 540px);
+  background: var(--mb-ivory);
+  border: 1px solid var(--mb-hairline);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(58, 46, 46, 0.2);
+  overflow: hidden;
+}
+.mb-chat__panel[hidden] { display: none; }
+
+.mb-chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem;
+  background: var(--mb-blush);
+  font: 600 1.2rem var(--mb-font-heading);
+}
+.mb-chat__close { background: none; border: 0; font-size: 1.7rem; line-height: 1; color: var(--mb-ink); cursor: pointer; }
+
+.mb-chat__messages { flex: 1; display: grid; gap: 0.6rem; align-content: start; padding: 1rem; overflow-y: auto; }
+.mb-chat__msg { max-width: 85%; padding: 0.6rem 0.9rem; border-radius: 16px; font-size: 0.95rem; line-height: 1.5; }
+.mb-chat__msg--bot  { justify-self: start; background: var(--mb-white); border-bottom-left-radius: 4px; }
+.mb-chat__msg--user { justify-self: end; background: var(--mb-mint); border-bottom-right-radius: 4px; }
+
+.mb-typing { display: inline-flex; gap: 4px; padding-block: 4px; }
+.mb-typing i {
+  width: 6px;
+  height: 6px;
+  background: var(--mb-ink-soft);
+  border-radius: 50%;
+  animation: mb-blink 1.2s infinite ease-in-out;
+}
+.mb-typing i:nth-child(2) { animation-delay: 0.15s; }
+.mb-typing i:nth-child(3) { animation-delay: 0.3s; }
+
+.mb-chat__chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 0.9rem; }
+.mb-chip {
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  border: 1px solid var(--mb-hairline);
+  border-radius: 999px;
+  font: 400 0.85rem var(--mb-font-body);
+  color: var(--mb-ink);
+  cursor: pointer;
+}
+.mb-chip:hover { background: rgba(197, 160, 89, 0.14); }
+
+.mb-chat__form { display: flex; gap: 0.5rem; padding: 0.75rem; border-top: 1px solid var(--mb-hairline); }
+.mb-chat__form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 1rem;
+  background: var(--mb-white);
+  border: 1px solid var(--mb-hairline);
+  border-radius: 999px;
+  font: 1rem var(--mb-font-body);             /* 16px stops iOS zoom-on-focus */
+  color: var(--mb-ink);
+}
+.mb-chat__form button {
+  padding: 0 1.1rem;
+  background: var(--mb-gold);
+  border: 0;
+  border-radius: 999px;
+  font-weight: 500;
+  color: #2B2020;
+  cursor: pointer;
+}
+.mb-chat__form button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── 15. Motion (optional, progressive) ───────────────────────────────── */
+@keyframes mb-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes mb-blink {
+  0%, 80%, 100% { opacity: 0.25; }
+  40%           { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero text rises in on load. */
+  .mb-hero__copy > * { animation: mb-rise 0.9s var(--mb-ease) both; }
+  .mb-hero__copy > :nth-child(2) { animation-delay: 0.08s; }
+  .mb-hero__copy > :nth-child(3) { animation-delay: 0.16s; }
+  .mb-hero__copy > :nth-child(4) { animation-delay: 0.24s; }
+
+  /* Cards and rows fade up as they enter the viewport (where supported). */
+  @supports (animation-timeline: view()) {
+    .mb-reveal {
+      animation: mb-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
+/* ==========================================================================
+   Tablet and up
+   ========================================================================== */
+@media (min-width: 768px) {
+  .mb-section { padding: 6rem 0; }
+  .mb-section--tight { padding-top: 1rem; }
+  .wave svg { height: 72px; }
+
+  /* Swipe row becomes a three-column grid. */
+  .mb-scroller {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    width: min(100% - 2.5rem, 1100px);
+    margin-inline: auto;
+    padding: 0.5rem 0 1.5rem;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .mb-card { flex: none; }
+
+  .mb-round-grid { grid-template-columns: repeat(3, 1fr); }
+
+  .mb-sticky { display: none; }               /* desktop has the nav; chat stays */
+  .mb-footer { padding-bottom: 5rem; }
+
+  .mb-chat__fab { width: auto; padding: 0 1.3rem 0 1.1rem; }
+  .mb-chat__fab-label { display: inline; }
+}
+
+/* ==========================================================================
+   Desktop
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .mb-hero__inner {
+    grid-template-columns: 1fr auto;
+    gap: 5rem;
+    justify-items: start;
+    text-align: left;
+  }
+  .mb-hero__media { order: 2; width: 400px; }
+  .mb-hero__sub { margin-inline: 0; }
+  .mb-hero__actions { justify-content: flex-start; }
+
+  .mb-trust { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--mb-hairline); }
+  .mb-trust__item { padding: 2.25rem 1.75rem; }
+  .mb-trust__item + .mb-trust__item { border-top: 0; border-left: 1px solid var(--mb-hairline); }
+
+  .mb-round-grid { gap: 3rem; }
+
+  /* Steps run left to right, joined by a thin line. */
+  .mb-steps { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+  .mb-steps li { grid-template-columns: 1fr; justify-items: center; gap: 0.9rem; text-align: center; }
+  .mb-steps li:not(:last-child)::after {
+    top: 1.25rem;
+    bottom: auto;
+    left: calc(50% + 1.75rem);
+    right: calc(-50% + 1.75rem);
+    border-left: 0;
+    border-top: 1px solid var(--mb-hairline);
+  }
+
+  .mb-chat__panel { left: auto; right: 20px; width: 380px; }
+}

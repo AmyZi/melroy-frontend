@@ -5,8 +5,8 @@ import "@/styles/globals.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Blog | Braids by Ami — Hair Tips & Style Guides in Borås",
-  description: "Hair care tips, braid style guides and booking advice from Braids by Ami in Borås.",
+  title: "Blog | Melroy Beauty Salon — Hair Tips & Style Guides in Borås",
+  description: "Hair care tips, braid style guides and booking advice from Melroy Beauty Salon in Borås.",
   alternates: { canonical: "/blog" },
 };
 
@@ -48,9 +48,9 @@ export default async function BlogPage() {
     <main className="page-shell" style={{ padding: 0, alignItems: "stretch" }}>
 
       <section className="service-hero" style={{ minHeight: "35vh" }}>
-        <p className="hero-eyebrow">Braids by Ami · Borås</p>
+        <p className="hero-eyebrow">Melroy Beauty Salon · Borås</p>
         <h1 className="hero-title" style={{ fontSize: "clamp(2rem, 6vw, 4rem)" }}>
-          Hair <em style={{ color: "var(--gold)", fontStyle: "italic" }}>journal</em>
+          Hair <em style={{ color: "var(--mb-deep-pink)", fontStyle: "italic" }}>journal</em>
         </h1>
         <p className="step-subtitle" style={{ maxWidth: "420px", marginTop: "0.75rem" }}>
           Style guides, hair care tips and braid inspiration from Borås.

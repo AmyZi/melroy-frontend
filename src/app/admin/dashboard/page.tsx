@@ -125,7 +125,7 @@ export default function AdminDashboard() {
       <div className="admin-header">
         <div>
           <div className="admin-title">Dashboard</div>
-          <div className="admin-sub">BraidsInBorås · Admin</div>
+          <div className="admin-sub">BraidsInGothenburg · Admin</div>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
       </div>

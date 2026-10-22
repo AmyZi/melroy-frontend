@@ -29,7 +29,7 @@ export default function AdminLogin() {
     <div className="page-shell centered">
       <div className="card" style={{ maxWidth: "400px" }}>
         <div style={{ marginBottom: "1.5rem" }}>
-          <div className="salon-name" style={{ fontSize: "1.75rem" }}>BraidsInBorås</div>
+          <div className="salon-name" style={{ fontSize: "1.75rem" }}>BraidsInGothenburg</div>
           <div className="salon-tagline">Admin Portal</div>
         </div>
         <div className="form-fields">

@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPost(slug);
   if (!post) return { title: "Post not found" };
 
-  const title = `${post.title.rendered} | Braids by Ami`;
+  const title = `${post.title.rendered} | Melroy Beauty Salon`;
   const desc = post.excerpt.rendered.replace(/<[^>]*>/g, "").trim().slice(0, 160);
   const featuredImg = post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
 
@@ -87,7 +87,7 @@ export default async function BlogPostPage({ params }: Props) {
     "author": { "@type": "Person", "name": "Ami" },
     "publisher": {
       "@type": "Organization",
-      "name": "Braids by Ami",
+      "name": "Melroy Beauty Salon",
       "url": "https://braidsboras.se",
     },
     ...(featuredImg && { "image": featuredImg }),
@@ -145,7 +145,7 @@ export default async function BlogPostPage({ params }: Props) {
             target="_blank" 
             rel="noopener noreferrer"
           >
-            Book with Ami →
+            Book with Mel →
           </Link>
         </div>
 

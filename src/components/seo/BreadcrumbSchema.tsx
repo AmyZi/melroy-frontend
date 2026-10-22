@@ -10,8 +10,8 @@ export function ServiceSchema({ service }: { service: Service }) {
     "@type": "Service",
     name: service.name,
     description: service.description,
-    provider: { "@type": "HairSalon", name: "BraidsInBorås" },
-    areaServed: { "@type": "City", name: "Borås" },
+    provider: { "@type": "HairSalon", name: "Melroy Beauty Salon" },
+    areaServed: { "@type": "City", name: "Gothenburg" },
     offers: {
       "@type": "Offer",
       price: service.price,

@@ -3,9 +3,9 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:           #0e0c0a;
-  --surface:      #1a1714;
-  --surface2:     #221f1b;
+  --bg:           #F7E3E3;
+  --surface:      #3A2E2E;
+  --surface2:     #FAF6F0;
   --border:       #2e2a25;
   --gold:         #c9a96e;
   --gold-light:   #e8cc9a;
@@ -14,6 +14,7 @@
   --red:          #c0392b;
   --red-light:    #e74c3c;
   --green:        #5a9e78;
+  --mb-deep-pink: #C86D7D;
   --radius:       12px;
   --radius-sm:    8px;
   --max-width:    560px;
@@ -61,7 +62,7 @@ h1, h2, h3 {
   letter-spacing: 0.01em;
 }
 
-.nav-logo em { color: var(--gold); font-style: italic; }
+.nav-logo em { color: var(--mb-deep-pink); font-style: italic; }
 
 .nav-links {
   display: flex;
@@ -215,12 +216,12 @@ h1, h2, h3 {
   width: 100%;
   max-width: var(--max-width);
 }
-
+.salon-name em { color: var(--mb-deep-pink); font-style: italic; }
 .salon-name {
   font-family: 'Cormorant Garamond', serif;
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 600;
-  color: var(--gold);
+  color: var(--surface);
   letter-spacing: 0.02em;
   line-height: 1;
 }
@@ -558,7 +559,7 @@ service-featured-image {
 }
 
 .btn-primary {
-  background: var(--gold);
+  background: var(--mb-deep-pink);
   color: var(--bg);
 }
 

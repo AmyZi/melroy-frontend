@@ -27,8 +27,6 @@ const FALLBACK_STYLES: GalleryItem[] = [
   },
 ];
 
-const CARD_GRADIENT = "linear-gradient(135deg, #1a1410 0%, #2d1f0e 100%)";
-
 export default function StyleGallery() {
   const [items, setItems] = useState<GalleryItem[]>(FALLBACK_STYLES);
   const [active, setActive] = useState(0);
@@ -77,23 +75,22 @@ export default function StyleGallery() {
     <section className="gallery-section">
       <div
         className={`gallery-card ${animating ? "gallery-card-exit" : "gallery-card-enter"}`}
-        style={{ background: CARD_GRADIENT }}
       >
         {/* Photo */}
         <div className="gallery-visual">
           <img src={style.image} alt={style.title} className="gallery-img" />
-          <div className="gallery-img-overlay" style={{ background: CARD_GRADIENT }} />
+          <div className="gallery-img-overlay" />
         </div>
 
         <div className="gallery-content">
           <div className="gallery-counter">
             {active + 1} / {items.length}
           </div>
-          <h3 className="gallery-style-name" style={{ color: "#e8cc9a" }}>
+          <h3 className="gallery-style-name">
             {style.title}
           </h3>
            <p className="gallery-style-desc">{style.caption}</p>
-          <Link href="/booking" className="btn btn-primary" style={{ width: "auto", marginTop: "1.5rem" }}>
+          <Link href="/booking" className="btn btn-primary btn-auto mt-xl">
             Book this style →
           </Link>
         </div>

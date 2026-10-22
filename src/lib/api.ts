@@ -21,7 +21,7 @@ export interface BraidStyleNode {
 }
 
 interface ServicesResponse {
-  braidStyles: {
+  services: {
     nodes: BraidStyleNode[];
   };
 }
@@ -32,7 +32,7 @@ export interface SingleStyleNode {
 }
 
 interface SingleStyleResponse {
-  braidStyle: SingleStyleNode;
+  service: SingleStyleNode;
 }
 
 export interface SlotNode {
@@ -64,8 +64,8 @@ interface BookingsResponse {
 ====================================================== */
 
 const GET_STYLES = gql`
-  query GetBraidStyles {
-    braidStyles {
+  query GetServices {
+    services {
       nodes {
         title
         slug
@@ -75,14 +75,13 @@ const GET_STYLES = gql`
 `;
 
 const GET_STYLE = gql`
-  query GetBraidStyle($slug: ID!) {
-    braidStyle(id: $slug, idType: SLUG) {
+  query GetService($slug: ID!) {
+    service(id: $slug, idType: SLUG) {
       title
       content
     }
   }
 `;
-
 
 const GET_BOOKINGS = gql`
   query GetBookings {
@@ -108,7 +107,7 @@ export async function getServices(): Promise<BraidStyleNode[]> {
     const data =
       await client.request<ServicesResponse>(GET_STYLES);
 
-    return data.braidStyles.nodes ?? [];
+    return data.services.nodes ?? [];
   } catch (error) {
     console.error("getServices error:", error);
     return [];
@@ -130,7 +129,7 @@ export async function getBraidStyle(
         { slug }
       );
 
-    return data.braidStyle ?? null;
+    return data.service ?? null;
 
   } catch (error) {
     console.error("getBraidStyle error:", error);

@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
+import { Cormorant_Garamond, Nunito } from "next/font/google";
 import Nav from "@/components/Nav";
-import "@/styles/globals.css";
 import { GoogleAnalytics } from '@next/third-parties/google'
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://braidsboras.se"),
+  metadataBase: new URL("https://braidsgothenburg.se"),
   title: {
-    default: "Braids in Borås | Book Afro Hair Stylist Online",
-    template: "%s | BraidsInBorås",
+    default: "Braids in Gothenburg | Book Afro Hair Stylist Online",
+    template: "%s | BraidsInGothenburg",
   },
   description:
-    "Book professional braids in Borås with clear prices, secure deposit, and fast online booking. Box braids, knotless braids, cornrows, and crotchet.",
-  keywords: ["braids borås", "box braids borås", "hair braiding borås", "knotless braids borås", "crotchet install"],
+    "Book professional braids in Gothenburg with clear prices, secure deposit, and fast online booking. Box braids, knotless braids, cornrows, and crotchet.",
+  keywords: ["braids gothenburg", "box braids gothenburg", "hair braiding gothenburg", "knotless braids gothenburg", "crotchet install", "locs"],
     alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
     locale: "sv_SE",
-    url: "https://braidsboras.se",
-    siteName: "BraidsInBorås",
+    url: "https://braidsgothenburg.se",
+    siteName: "BraidsInGothenburg",
   },
 };
 
