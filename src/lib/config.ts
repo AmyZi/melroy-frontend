@@ -1,8 +1,8 @@
 export const SALON_CONFIG = {
   name: "Melroy Beauty Salon",
   email: "ami@braidsboras.se@gmail.com",
-  phone: "0737 350 015",
+  phone: "0739 958 307",
   whatsapp: "+46737350019",
-  address: "Glacialgatan, Borås",
+  address: "Engelbrektsgatan 57, Gothenburg",
   instagram: "",
 };
