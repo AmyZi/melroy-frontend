@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/config/melroy";
 
+const heroImage = "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1792926047/Melroy_studio_su0mtq.jpg";
+
 export default function Hero() {
   return (
     <section className="mb-hero" aria-labelledby="mb-hero-title">
@@ -9,8 +11,8 @@ export default function Hero() {
         <div className="mb-hero__media">
           <div className="mb-hero__frame">
             <Image
-              src={site.heroImage}
-              alt={site.heroAlt}
+              src={heroImage}
+              alt="Melroy Beauty Studio in Gothenburg"
               fill
               priority
               sizes="(min-width: 1024px) 400px, 78vw"

@@ -50,7 +50,7 @@ function CancelContent() {
       title: "Cancel your booking",
       body: (
         <>
-          <p className="step-subtitle">Are you sure you want to cancel your appointment at BraidsInBorås?</p>
+          <p className="step-subtitle">Are you sure you want to cancel your appointment at Melroy beauty salon?</p>
           <div className="booking-notice">
             <p>💰 <strong>Refund policy:</strong> Cancellations more than 48 hours before your appointment receive a full deposit refund. Cancellations within 48 hours are non-refundable.</p>
           </div>

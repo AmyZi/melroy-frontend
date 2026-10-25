@@ -55,7 +55,7 @@ export const HOW_IT_WORKS: (string | { text: string; href: string })[] = [
   "Choose your braid style",
   "Pick your date and start time",
   "Pay 20% deposit securely",
-  { text: "Or contact Ami on WhatsApp to pay via Swish", href: WHATSAPP_SWISH_URL }, // CHECK: name
+  { text: "Or contact Mel on WhatsApp to pay via Swish", href: WHATSAPP_SWISH_URL }, // CHECK: name
   "Get confirmation and appointment details",
 ];
 

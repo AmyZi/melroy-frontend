@@ -1,11 +1,6 @@
 /* ==========================================================================
    Melroy Beauty Salon: homepage styles (mobile-first, minimalist)
-   Imported by src/app/page.tsx only. No inline styles anywhere.
-
-   Design principles
-   · One accent: champagne gold, used as hairlines, buttons and numerals.
-     All reading text is dark ink (gold on pastel is too low-contrast).
-   · Space and type do the work: few boxes, light serif display, calm sans body.
+   
    · Motion is gentle, optional and switched off for prefers-reduced-motion.
    · Base rules are written for phones; wider screens are layered on with
      @media (min-width: …). Prefix "mb-" avoids clashes with globals.css.
@@ -18,7 +13,7 @@
   --mb-ivory: #FAF6F0;
   --mb-gold: #C5A059;
   --mb-gold-deep: #A9843D;                    /* hover + large italic accents */
-  --mb-hairline: rgba(197, 160, 89, 0.5);     /* thin gold dividers and frames */
+  --mb-hairline: rgba(197, 160, 89, 0.5);   
   --mb-ink: #3A2E2E;
   --mb-ink-soft: #6B5A5A;
   --mb-white: #FFFFFF;
@@ -112,7 +107,7 @@ body:has(.mb-page) .hamburger-bar { background: var(--mb-ink); }
   outline: 3px solid var(--mb-ink);
   outline-offset: 3px;
 }
-
+  /* thin gold dividers and frames */
 .mb-actions {
   display: flex;
   flex-wrap: wrap;
