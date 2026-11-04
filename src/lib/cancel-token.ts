@@ -1,29 +1,30 @@
 import { SignJWT, jwtVerify } from "jose";
 
-const secret = new TextEncoder().encode(
-  process.env.CANCEL_TOKEN_SECRET || "braids-cancel-secret-32chars-min!"
-);
-
-export async function generateCancelToken(payload: {
+type CancelPayload = {
   eventId: string;
   email: string;
-  paymentIntentId: string;
-}) {
-  return new SignJWT(payload)
+  paymentIntentId?: string; // only present for old Stripe bookings
+};
+
+// Read lazily so a missing secret fails the request, not the build
+function getSecret() {
+  const value = process.env.CANCEL_TOKEN_SECRET;
+  if (!value) throw new Error("CANCEL_TOKEN_SECRET is not set");
+  return new TextEncoder().encode(value);
+}
+
+export async function generateCancelToken(payload: CancelPayload) {
+  return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
     .setExpirationTime("7d") // Cancel link valid for 7 days
     .setIssuedAt()
-    .sign(secret);
+    .sign(getSecret());
 }
 
 export async function verifyCancelToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, secret);
-    return payload as {
-      eventId: string;
-      email: string;
-      paymentIntentId: string;
-    };
+    const { payload } = await jwtVerify(token, getSecret());
+    return payload as unknown as CancelPayload;
   } catch {
     return null;
   }

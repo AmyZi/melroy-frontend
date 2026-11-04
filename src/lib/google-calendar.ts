@@ -99,3 +99,72 @@ export async function createCalendarBooking(booking: {
 
   return data;
 }
+export async function createPendingBooking(b: {
+  customerName: string;
+  customerEmail: string;
+  service: string;
+  listPrice: number;
+  discount: number;
+  servicePrice: number; // total after discount
+  startTime: string;
+  notes?: string;
+  reference: string;
+}) {
+  const start = new Date(b.startTime);
+  const end = new Date(start.getTime() + DEFAULT_BLOCK_HOURS * 60 * 60 * 1000);
+  const deposit = Math.round(b.servicePrice * 0.2);
+
+  const { data } = await calendar.events.insert({
+    calendarId: process.env.GOOGLE_CALENDAR_ID!,
+    sendUpdates: "none",
+    requestBody: {
+      summary: `⏳ PENDING #${b.reference} – ${b.service} – ${b.customerName}`,
+      description:
+        `Kund: ${b.customerName}\nEmail: ${b.customerEmail}` +
+        `${b.notes ? `\nNoteringar: ${b.notes}` : ""}` +
+        `\nRef: #${b.reference}` +
+        `\nPrice: ${b.listPrice} SEK` +
+        `${b.discount > 0 ? `\nDiscount: -${b.discount} SEK` : ""}` +
+        `\nTotal: ${b.servicePrice} SEK\nDeposit: ${deposit} SEK (Swish)`,
+      start: { dateTime: start.toISOString(), timeZone: "Europe/Stockholm" },
+      end: { dateTime: end.toISOString(), timeZone: "Europe/Stockholm" },
+      colorId: "5", // yellow = pending
+      extendedProperties: {
+        private: {
+          status: "pending",
+          reference: b.reference,
+          customerName: b.customerName,
+          customerEmail: b.customerEmail,
+          service: b.service,
+          servicePrice: String(b.servicePrice),
+          listPrice: String(b.listPrice),
+          discount: String(b.discount),
+          deposit: String(deposit),
+          notes: b.notes ?? "",
+        },
+      },
+    },
+  });
+  return data;
+}
+/** Returns null if the event isn't pending (also blocks double-confirm) */
+export async function confirmPendingBooking(eventId: string) {
+  const { data: event } = await calendar.events.get({
+    calendarId: process.env.GOOGLE_CALENDAR_ID!,
+    eventId,
+  });
+  const props = event.extendedProperties?.private;
+  if (!props || props.status !== "pending") return null;
+
+  const { data } = await calendar.events.patch({
+    calendarId: process.env.GOOGLE_CALENDAR_ID!,
+    eventId,
+    sendUpdates: "none",
+    requestBody: {
+      summary: (event.summary ?? "").replace(/^⏳ PENDING #\S+ – /, ""),
+      colorId: "2", // green = confirmed
+      extendedProperties: { private: { ...props, status: "confirmed" } },
+    },
+  });
+  return { event: data, props };
+}

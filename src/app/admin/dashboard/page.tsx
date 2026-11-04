@@ -1,6 +1,8 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { discountLabel } from "@/lib/pricing";
+import "@/styles/admin-extras.css";
 
 type Booking = {
   id: string;
@@ -10,27 +12,56 @@ type Booking = {
   end: string;
   status: string;
   htmlLink: string;
+  pending?: boolean;
+  reference?: string;
+  deposit?: number;
 };
 
+type DiscountType = "" | "percent" | "amount";
+
 type Service = {
-  id: number;
+  id: string;
   title: string;
   price: number;
   category: string;
   available: boolean;
+  discountType: DiscountType;
+  discountValue: number;
 };
 
+type SizeDraft = { label: string; price: string; hours_min: string; hours_max: string };
 type Tab = "bookings" | "services";
 
+const EMPTY_SIZE: SizeDraft = { label: "", price: "", hours_min: "", hours_max: "" };
+const EMPTY_FORM = {
+  title: "", category: "", price: "", hoursNote: "",
+  discountType: "" as DiscountType, discountValue: "",
+};
+
 export default function AdminDashboard() {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>("bookings");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [loadingBookings, setLoadingBookings] = useState(true);
   const [loadingServices, setLoadingServices] = useState(true);
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const [toggling, setToggling] = useState<number | null>(null);
-  const router = useRouter();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  // add-service form
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [sizes, setSizes] = useState<SizeDraft[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // inline discount editor
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editType, setEditType] = useState<DiscountType>("");
+  const [editValue, setEditValue] = useState("");
+
+  const jsonHeaders = { "Content-Type": "application/json" };
 
   const fetchBookings = async () => {
     setLoadingBookings(true);
@@ -60,28 +91,48 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchBookings();
     fetchServices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* ── Bookings ── */
+  const confirmBooking = async (id: string) => {
+    if (!confirm("Have you received the Swish deposit? This emails the confirmation to the customer.")) return;
+    setConfirming(id);
+    try {
+      const res = await fetch("/api/admin/bookings", {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify({ id }),
+      });
+      if (res.status === 401) { router.push("/admin"); return; }
+      const data = await res.json();
+      if (!res.ok) alert(data.error || "Could not confirm the booking.");
+      else if (!data.emailSent) alert("Confirmed, but the email could not be sent. Please contact the customer.");
+    } finally {
+      await fetchBookings();
+      setConfirming(null);
+    }
+  };
+
   const cancelBooking = async (id: string) => {
-    if (!confirm("Cancel this booking? This will also process a refund if eligible.")) return;
+    if (!confirm("Cancel this booking? Swish deposits are refunded by you manually.")) return;
     setCancelling(id);
     await fetch(`/api/admin/bookings?id=${id}`, { method: "DELETE" });
     await fetchBookings();
     setCancelling(null);
   };
 
+  /* ── Services ── */
   const toggleService = async (service: Service) => {
     setToggling(service.id);
     try {
       const res = await fetch("/api/admin/services/toggle", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: jsonHeaders,
         body: JSON.stringify({ serviceId: service.id, available: !service.available }),
       });
       if (res.ok) {
-        setServices((prev) =>
-          prev.map((s) => s.id === service.id ? { ...s, available: !s.available } : s)
-        );
+        setServices((prev) => prev.map((s) => (s.id === service.id ? { ...s, available: !s.available } : s)));
       }
     } catch (err) {
       console.error("Failed to toggle service:", err);
@@ -89,48 +140,139 @@ export default function AdminDashboard() {
     setToggling(null);
   };
 
+  const startDiscountEdit = (service: Service) => {
+    setEditingId(service.id);
+    setEditType(service.discountType);
+    setEditValue(service.discountValue ? String(service.discountValue) : "");
+  };
+
+  const saveDiscount = async (id: string) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/services", {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify({ id, discountType: editType, discountValue: Number(editValue) || 0 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Could not save the discount.");
+      } else {
+        setServices((prev) =>
+          prev.map((s) =>
+            s.id === id
+              ? { ...s, discountType: editType, discountValue: editType ? Number(editValue) || 0 : 0 }
+              : s
+          )
+        );
+        setEditingId(null);
+      }
+    } catch {
+      alert("Network error.");
+    }
+    setSaving(false);
+  };
+
+  const updateSize = (i: number, field: keyof SizeDraft, value: string) =>
+    setSizes((prev) => prev.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
+
+  const createService = async () => {
+    setFormError(null);
+    if (!form.title.trim()) { setFormError("Give the service a name."); return; }
+
+    const sizePayload = sizes
+      .filter((s) => s.label.trim())
+      .map((s) => ({
+        label: s.label.trim(),
+        price: Number(s.price),
+        hours_min: Number(s.hours_min),
+        hours_max: Number(s.hours_max),
+      }));
+
+    if (sizePayload.some((s) => !(s.price > 0) || !(s.hours_min > 0) || !(s.hours_max >= s.hours_min))) {
+      setFormError("Check each size: it needs a price and hours (min to max).");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/services", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          title: form.title.trim(),
+          category: form.category.trim(),
+          price: Number(form.price) || 0,
+          sizes: sizePayload,
+          hoursNote: form.hoursNote.trim(),
+          discountType: form.discountType,
+          discountValue: Number(form.discountValue) || 0,
+        }),
+      });
+      const data = await res.json();
+      if (res.status === 401) { router.push("/admin"); return; }
+      if (!res.ok) {
+        setFormError(data.error || "Could not save the service.");
+      } else {
+        setForm(EMPTY_FORM);
+        setSizes([]);
+        setShowForm(false);
+        await fetchServices();
+      }
+    } catch {
+      setFormError("Network error.");
+    }
+    setSaving(false);
+  };
+
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin");
   };
 
+  /* ── Helpers ── */
   const parseDescription = (desc: string = "") => {
     const lines = desc.split("\n");
-    const name = lines.find(l => l.startsWith("Customer:"))?.replace("Customer:", "").trim()
-      || lines[0]?.replace("Kund:", "").trim() || "—";
-    const email = lines.find(l => l.includes("@"))?.replace("Email:", "").trim() || "—";
-    const notes = lines.find(l => l.startsWith("Notes:") || l.startsWith("Noteringar:"))
-      ?.replace(/Notes:|Noteringar:/, "").trim() || "";
+    const name =
+      lines.find((l) => l.startsWith("Customer:"))?.replace("Customer:", "").trim() ||
+      lines[0]?.replace("Kund:", "").trim() ||
+      "—";
+    const email = lines.find((l) => l.includes("@"))?.replace("Email:", "").trim() || "—";
+    const notes =
+      lines.find((l) => l.startsWith("Notes:") || l.startsWith("Noteringar:"))
+        ?.replace(/Notes:|Noteringar:/, "")
+        .trim() || "";
     return { name, email, notes };
   };
 
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString("en-SE", {
-    weekday: "short", day: "numeric", month: "short",
-    hour: "2-digit", minute: "2-digit",
-    timeZone: "Europe/Stockholm",
-  });
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-SE", {
+      weekday: "short", day: "numeric", month: "short",
+      hour: "2-digit", minute: "2-digit",
+      timeZone: "Europe/Stockholm",
+    });
 
   const today = new Date().toDateString();
-  const todayCount = bookings.filter(b => new Date(b.start).toDateString() === today).length;
-  const thisWeek = bookings.filter(b => {
+  const todayCount = bookings.filter((b) => new Date(b.start).toDateString() === today).length;
+  const thisWeek = bookings.filter((b) => {
     const d = new Date(b.start);
     const now = new Date();
     const weekEnd = new Date(now);
     weekEnd.setDate(now.getDate() + 7);
     return d >= now && d <= weekEnd;
   }).length;
+  const pendingCount = bookings.filter((b) => b.pending).length;
 
   return (
     <div className="admin-shell">
       <div className="admin-header">
         <div>
           <div className="admin-title">Dashboard</div>
-          <div className="admin-sub">BraidsInGothenburg · Admin</div>
+          <div className="admin-sub">Melroy Beauty Salon · Admin</div>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
       </div>
 
-      {/* Stats */}
       <div className="stats-row">
         <div className="stat-card">
           <div className="stat-num">{bookings.length}</div>
@@ -146,32 +288,22 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem", borderBottom: "1px solid var(--border)", paddingBottom: "0" }}>
+      <div className="admin-tabs" role="tablist">
         {(["bookings", "services"] as Tab[]).map((t) => (
           <button
             key={t}
+            role="tab"
+            aria-selected={tab === t}
+            className={`admin-tab ${tab === t ? "admin-tab--active" : ""}`}
             onClick={() => setTab(t)}
-            style={{
-              background: "none",
-              border: "none",
-              padding: "0.6rem 0.25rem",
-              cursor: "pointer",
-              fontSize: "0.85rem",
-              fontFamily: "var(--font-sans, sans-serif)",
-              color: tab === t ? "var(--gold)" : "var(--text-muted)",
-              borderBottom: tab === t ? "2px solid var(--gold)" : "2px solid transparent",
-              marginBottom: "-1px",
-              textTransform: "capitalize",
-              letterSpacing: "0.05em",
-            }}
           >
             {t}
+            {t === "bookings" && pendingCount > 0 && <span className="tab-count">{pendingCount}</span>}
           </button>
         ))}
       </div>
 
-      {/* Bookings Tab */}
+      {/* ── Bookings ── */}
       {tab === "bookings" && (
         <>
           {loadingBookings ? (
@@ -186,7 +318,7 @@ export default function AdminDashboard() {
               {bookings.map((booking) => {
                 const { name, email, notes } = parseDescription(booking.description);
                 return (
-                  <div key={booking.id} className="booking-card">
+                  <div key={booking.id} className={`booking-card ${booking.pending ? "booking-card--pending" : ""}`}>
                     <div>
                       <div className="booking-service">{booking.title}</div>
                       <div className="booking-time">{formatDate(booking.start)}</div>
@@ -195,11 +327,25 @@ export default function AdminDashboard() {
                         <span>✉️ {email}</span>
                       </div>
                       {notes && <div className="booking-notes">📝 {notes}</div>}
+                      {booking.pending && (
+                        <span className="badge badge--pending">
+                          Awaiting Swish #{booking.reference} · {booking.deposit} SEK
+                        </span>
+                      )}
                     </div>
                     <div className="booking-actions">
                       <a className="cal-link" href={booking.htmlLink} target="_blank" rel="noreferrer">
                         View in Calendar →
                       </a>
+                      {booking.pending && (
+                        <button
+                          className="btn btn-primary btn-sm"
+                          disabled={confirming === booking.id}
+                          onClick={() => confirmBooking(booking.id)}
+                        >
+                          {confirming === booking.id ? "Confirming..." : "Confirm deposit"}
+                        </button>
+                      )}
                       <button
                         className="btn btn-danger btn-sm"
                         disabled={cancelling === booking.id}
@@ -216,59 +362,138 @@ export default function AdminDashboard() {
         </>
       )}
 
-      {/* Services Tab */}
+      {/* ── Services ── */}
       {tab === "services" && (
         <>
-          <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
-            Toggle services off to show as "Not available" in the booking wizard.
-            Customers will see a WhatsApp link to enquire about availability.
+          <p className="admin-note">
+            Toggle a service off to show "Not currently taking bookings" in the booking wizard.
+            A discount is subtracted from the price customers see, and the deposit is 20% of the discounted total.
           </p>
+
+          {!showForm && (
+            <button className="btn btn-primary btn-sm admin-add" onClick={() => setShowForm(true)}>
+              + Add service
+            </button>
+          )}
+
+          {showForm && (
+            <div className="service-form">
+              <h3 className="service-form__title">New service</h3>
+              <div className="service-form__grid">
+                <div className="field">
+                  <label htmlFor="sf-title">Name *</label>
+                  <input id="sf-title" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="sf-category">Category</label>
+                  <input id="sf-category" type="text" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="sf-price">Price (SEK){sizes.length > 0 ? " — set by the sizes below" : " *"}</label>
+                  <input id="sf-price" type="number" min={0} disabled={sizes.length > 0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="sf-hours">Duration note</label>
+                  <input id="sf-hours" type="text" placeholder="e.g. Time depends on hair length" value={form.hoursNote} onChange={(e) => setForm({ ...form, hoursNote: e.target.value })} />
+                </div>
+              </div>
+
+              <div className="service-form__section">
+                <div className="service-form__label">Sizes (optional)</div>
+                {sizes.map((s, i) => (
+                  <div key={i} className="size-row">
+                    <input aria-label="Size name" placeholder="Medium" value={s.label} onChange={(e) => updateSize(i, "label", e.target.value)} />
+                    <input aria-label="Price" type="number" min={1} placeholder="SEK" value={s.price} onChange={(e) => updateSize(i, "price", e.target.value)} />
+                    <input aria-label="Hours min" type="number" min={0.5} step={0.5} placeholder="Hrs min" value={s.hours_min} onChange={(e) => updateSize(i, "hours_min", e.target.value)} />
+                    <input aria-label="Hours max" type="number" min={0.5} step={0.5} placeholder="Hrs max" value={s.hours_max} onChange={(e) => updateSize(i, "hours_max", e.target.value)} />
+                    <button className="btn btn-ghost btn-sm" onClick={() => setSizes(sizes.filter((_, idx) => idx !== i))}>Remove</button>
+                  </div>
+                ))}
+                <button className="btn btn-ghost btn-sm" onClick={() => setSizes([...sizes, { ...EMPTY_SIZE }])}>+ Add size</button>
+              </div>
+
+              <div className="service-form__section">
+                <div className="service-form__label">Discount (optional)</div>
+                <div className="inline-form">
+                  <select aria-label="Discount type" value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as DiscountType })}>
+                    <option value="">No discount</option>
+                    <option value="percent">Percent (%)</option>
+                    <option value="amount">Amount (SEK)</option>
+                  </select>
+                  {form.discountType && (
+                    <input aria-label="Discount value" type="number" min={1} placeholder={form.discountType === "percent" ? "e.g. 15" : "e.g. 100"} value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} />
+                  )}
+                </div>
+              </div>
+
+              {formError && <div className="alert alert-error">{formError}</div>}
+              <div className="inline-form">
+                <button className="btn btn-primary btn-sm" onClick={createService} disabled={saving}>
+                  {saving ? "Saving..." : "Save service"}
+                </button>
+                <button className="btn btn-ghost btn-sm" onClick={() => { setShowForm(false); setFormError(null); }}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
           {loadingServices ? (
             <div className="loader"><div className="spinner" /></div>
           ) : (
             <div className="bookings-list">
-              {services.map((service) => (
-                <div key={service.id} className="booking-card" style={{ opacity: service.available === false ? 0.6 : 1 }}>
-                  <div>
-                    <div className="booking-service">{service.title}</div>
-                    <div className="booking-time" style={{ color: "var(--text-muted)" }}>
-                      {service.category} · from {service.price} SEK
+              {services.map((service) => {
+                const label = discountLabel({ type: service.discountType, value: service.discountValue });
+                const on = service.available !== false;
+                return (
+                  <div key={service.id} className={`booking-card ${on ? "" : "booking-card--muted"}`}>
+                    <div>
+                      <div className="booking-service">{service.title}</div>
+                      <div className="booking-time booking-sub">
+                        {service.category && `${service.category} · `}from {service.price} SEK
+                        {label && <span className="badge badge--discount">{label}</span>}
+                      </div>
+                    </div>
+
+                    <div className="booking-actions">
+                      {editingId === service.id ? (
+                        <div className="inline-form">
+                          <select aria-label="Discount type" value={editType} onChange={(e) => setEditType(e.target.value as DiscountType)}>
+                            <option value="">No discount</option>
+                            <option value="percent">Percent (%)</option>
+                            <option value="amount">Amount (SEK)</option>
+                          </select>
+                          {editType && (
+                            <input aria-label="Discount value" type="number" min={1} value={editValue} onChange={(e) => setEditValue(e.target.value)} />
+                          )}
+                          <button className="btn btn-primary btn-sm" disabled={saving} onClick={() => saveDiscount(service.id)}>Save</button>
+                          <button className="btn btn-ghost btn-sm" onClick={() => setEditingId(null)}>Cancel</button>
+                        </div>
+                      ) : (
+                        <button className="btn btn-ghost btn-sm" onClick={() => startDiscountEdit(service)}>
+                          {service.discountType ? "Edit discount" : "Add discount"}
+                        </button>
+                      )}
+
+                      <div className="switch-wrap">
+                        <span className={`switch-label ${on ? "switch-label--on" : ""}`}>
+                          {on ? "Taking bookings" : "Not taking bookings"}
+                        </span>
+                        <button
+                          role="switch"
+                          aria-checked={on}
+                          aria-label={`Toggle bookings for ${service.title}`}
+                          className={`switch ${on ? "switch--on" : ""}`}
+                          disabled={toggling === service.id}
+                          onClick={() => toggleService(service)}
+                        >
+                          <span className="switch__knob" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <div className="booking-actions">
-                    {/* Toggle Switch */}
-                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
-                      <span style={{ fontSize: "0.75rem", color: service.available !== false ? "var(--green)" : "var(--text-muted)" }}>
-                        {service.available !== false ? "Taking bookings" : "Not currently taking bookings"}
-                      </span>
-                      <div
-                        onClick={() => !toggling && toggleService(service)}
-                        style={{
-                          width: "42px",
-                          height: "24px",
-                          borderRadius: "12px",
-                          background: service.available !== false ? "var(--gold)" : "var(--border)",
-                          position: "relative",
-                          cursor: toggling === service.id ? "wait" : "pointer",
-                          transition: "background 0.2s",
-                          flexShrink: 0,
-                        }}
-                      >
-                        <div style={{
-                          width: "18px",
-                          height: "18px",
-                          borderRadius: "50%",
-                          background: "#fff",
-                          position: "absolute",
-                          top: "3px",
-                          left: service.available !== false ? "21px" : "3px",
-                          transition: "left 0.2s",
-                        }} />
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </>

@@ -22,6 +22,9 @@ export async function GET() {
       slug: s.slug,
       title: s.title.rendered,
       price: s.meta?.price || 0,
+      category: s.meta?.category || "",
+      discountType: s.meta?.discount_type || "",
+      discountValue: Number(s.meta?.discount_value) || 0,
       sizeVariants: s.meta?.size_variants || "[]",
       hoursNote: s.meta?.hours_note || "",
       available: s.meta?.available !== false, // default true unless explicitly false

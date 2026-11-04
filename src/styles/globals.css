@@ -1,20 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap");*,:after,:before {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:           #F7E3E3;
-  --surface:      #3A2E2E;
-  --surface2:     #FAF6F0;
-  --border:       #2e2a25;
-  --gold:         #c9a96e;
-  --gold-light:   #e8cc9a;
-  --text:         #f0ece6;
-  --text-muted:   #8a8070;
-  --red:          #c0392b;
-  --red-light:    #e74c3c;
-  --green:        #5a9e78;
-  --mb-deep-pink: #C86D7D;
+  /* ── Colour tokens: BraidsGothenburg palette on the Borås variable names ── */
+  --bg:           #FAF6F0;                  /* mb-ivory: page background */
+  --surface:      #FFFFFF;                  /* mb-white: cards */
+  --surface2:     #F7E3E3;                  /* mb-blush: inputs, hovers, selected */
+  --border:       rgba(197, 160, 89, 0.5);  /* mb-hairline */
+  --gold:         #C5A059;                  /* mb-gold: fills, borders, accents */
+  --gold-light:   #D4B677;                  /* lighter gold: button hover */
+  --text:         #3A2E2E;                  /* mb-ink */
+  --text-muted:   #6B5A5A;                  /* mb-ink-soft */
+  --red:          #B0364A;                  /* rose red, deepened from mb-deep-pink */
+  --red-light:    #8F2A3B;                  /* danger hover */
+  --green:        #3A7656;                  /* success */
+
+  /* ── Added for the light theme ── */
+  --gold-text:    #8A6A2B;                  /* gold used as text */
+  --on-gold:      #3A2E2E;                  /* text on gold fills */
+
   --radius:       12px;
   --radius-sm:    8px;
   --max-width:    560px;
@@ -160,7 +169,7 @@ h1, h2, h3 {
 .card {
   width: 100%;
   max-width: var(--max-width);
-  background: var(--surface);
+  background: var(--mb-white);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 2rem;
@@ -208,22 +217,6 @@ h1, h2, h3 {
   border-color: var(--gold);
   color: var(--gold-light);
   background: rgba(201,169,110,0.08);
-}
-
-.salon-header {
-  text-align: center;
-  margin-bottom: 2.5rem;
-  width: 100%;
-  max-width: var(--max-width);
-}
-.salon-name em { color: var(--mb-deep-pink); font-style: italic; }
-.salon-name {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 600;
-  color: var(--surface);
-  letter-spacing: 0.02em;
-  line-height: 1;
 }
 
 .salon-tagline {
@@ -1058,7 +1051,7 @@ service-featured-image {
 .booking-notice {
   margin-top: 1.25rem;
   padding: 0.75rem 1rem;
-  background: var(--surface);
+  background: var(--mb-white);
   border-radius: 6px;
   font-size: 0.8rem;
   color: var(--text-muted);

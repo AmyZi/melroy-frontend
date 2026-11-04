@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+
 
 export default function AdminLogin() {
   const [username, setUsername] = useState("");
@@ -29,12 +31,13 @@ export default function AdminLogin() {
     <div className="page-shell centered">
       <div className="card" style={{ maxWidth: "400px" }}>
         <div style={{ marginBottom: "1.5rem" }}>
-          <div className="salon-name" style={{ fontSize: "1.75rem" }}>BraidsInGothenburg</div>
-          <div className="salon-tagline">Admin Portal</div>
+          <Link href="/" className="nav-logo" style={{ fontSize: "1.75rem" }}>
+            <em>Melroy</em> Beauty Salon
+          </Link>
         </div>
         <div className="form-fields">
           <div className="field">
-            <label>WordPress Username</label>
+            <label>Username</label>
             <input
               type="text"
               placeholder="admin"
@@ -56,6 +59,7 @@ export default function AdminLogin() {
           <button className="btn btn-primary" onClick={login} disabled={loading}>
             {loading ? "Signing in..." : "Sign in →"}
           </button>
+          <a href="/forgot-password" className="btn btn-ghost">Forgot password?</a>
         </div>
       </div>
     </div>

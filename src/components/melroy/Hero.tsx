@@ -31,7 +31,7 @@ export default function Hero() {
             {site.hero.lead} <em>{site.hero.accent}</em>
           </h1>
           <h2 className="mb-hero__sub">{site.hero.h2}</h2>
-          <div className="mb-hero__actions">
+          <div id="contact" className="mb-hero__actions">
             <Link href="/booking" className="mb-btn mb-btn--gold">Book Appointment</Link>
             <a href={site.contact.phoneHref} className="mb-btn mb-btn--ghost">
               Call {site.contact.phoneDisplay}

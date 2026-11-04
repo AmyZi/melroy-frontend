@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Nunito } from "next/font/google";
 import Nav from "@/components/Nav";
 import { GoogleAnalytics } from '@next/third-parties/google'
+import "@/styles/globals.css";
+import "@/styles/styles.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://braidsgothenburg.se"),
   title: {
     default: "Braids in Gothenburg | Book Afro Hair Stylist Online",
-    template: "%s | BraidsInGothenburg",
+    template: "%s | Melroy Beauty Salon",
   },
   description:
     "Book professional braids in Gothenburg with clear prices, secure deposit, and fast online booking. Box braids, knotless braids, cornrows, and crotchet.",
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "sv_SE",
     url: "https://braidsgothenburg.se",
-    siteName: "BraidsInGothenburg",
+    siteName: "Melroy Beauty Salon",
   },
 };
 

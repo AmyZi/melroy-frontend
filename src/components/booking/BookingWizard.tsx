@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import "@/styles/globals.css";
+import SwishDeposit from "@/components/melroy/SwishDeposit";
+import { finalPrice, depositFor, discountLabel, type Discount } from "@/lib/pricing";
+
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -17,6 +22,8 @@ type Service = {
   slug: string;
   title: string;
   price: number;
+  discountType?: "" | "percent" | "amount";
+  discountValue?: number;
   available: boolean;
   sizeVariants?: string;
   hoursNote?: string;
@@ -25,6 +32,11 @@ type Service = {
     altText?: string;
   } | null;
 };
+const discountOf = (s: Service | null): Discount => ({
+  type: s?.discountType ?? "",
+  value: s?.discountValue ?? 0,
+});
+
 
 type Slot = { start: string; label: string };
 
@@ -44,6 +56,16 @@ function parseVariants(json?: string): SizeVariant[] {
   catch { return []; }
 }
 
+
+function PriceTag({ price, discount }: { price: number; discount: Discount }) {
+  const total = finalPrice(price, discount);
+  if (total === price) return <>{price} SEK</>;
+  return (
+    <>
+      <s className="price-old">{price}</s> <span className="price-new">{total} SEK</span>
+    </>
+  );
+}
 // ─── Loader ───────────────────────────────────────────────────────────────────
 function Loader({ text }: { text: string }) {
   return (
@@ -120,6 +142,9 @@ function ServiceSelector({ onSelect }: { onSelect: (s: Service) => void }) {
                   />
                 )}
                 <h3 className="service-name">{service.title}</h3>
+                {discountLabel(discountOf(service)) && (
+                  <span className="discount-badge">{discountLabel(discountOf(service))}</span>
+                )}
 
                 {/* Size preview — show labels if variants exist */}
                 {variants.length > 0 && (
@@ -129,7 +154,7 @@ function ServiceSelector({ onSelect }: { onSelect: (s: Service) => void }) {
                 )}
 
                 <div className="service-footer">
-                  <span className="service-price">from {minPrice} SEK</span>
+                  <span className="service-price">from <PriceTag price={minPrice} discount={discountOf(service)} /></span>
                   {isDisabled ? (
                     <a
                       href={`https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}?text=${encodeURIComponent(`Hi! I'm interested in booking ${service.title} but it shows as unavailable. Could you let me know your availability?`)}`}
@@ -198,7 +223,7 @@ function SizeSelector({ service, onSelect, onSkip }: {
             }}
           >
             <span className="size-label">{v.label}</span>
-            <span className="size-price">{v.price} SEK</span>
+            <span className="size-price"><PriceTag price={v.price} discount={discountOf(service)} /></span>
             <span className="size-hours">{v.hours_min}–{v.hours_max} hrs</span>
           </button>
         ))}
@@ -318,89 +343,142 @@ function TimeSlotPicker({ date, onSelect }: { date: string; onSelect: (slot: Slo
 }
 
 // ─── Step 5: Customer Form ────────────────────────────────────────────────────
-function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess: () => void }) {
+
+function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess?: () => void }) {
+  const router = useRouter(); // import { useRouter } from "next/navigation"
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ reference: string; deposit: number } | null>(null);
 
-  const price = booking.size?.price || booking.service?.price || 0;
-  const depositAmount = Math.round(price * 0.2);
+  const listPrice = booking.size?.price || booking.service?.price || 0;
+  const discount = discountOf(booking.service);
+  const total = finalPrice(listPrice, discount);
+  const discountSek = listPrice - total;
+  const depositAmount = depositFor(total);
 
   const formattedDate = new Date(booking.date + "T12:00:00").toLocaleDateString("en-SE", {
     weekday: "long", day: "numeric", month: "long",
   });
 
   const submit = async () => {
-    if (!name.trim() || !email.trim()) { setError("Name and email are required."); return; }
-    setLoading(true); setError(null);
+    setError(null);
+    if (name.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Please enter your name and a valid email.");
+      return;
+    }
+    if (!booking.slot?.start || !booking.service) {
+      setError("Booking details are missing. Please go back and choose again.");
+      return;
+    }
+    setLoading(true);
     try {
-      const res = await fetch("/api/stripe/checkout", {
+      const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: name.trim(),
           customerEmail: email.trim(),
-          service: booking.size
-            ? `${booking.service?.title} (${booking.size.label})`
-            : booking.service?.title,
-          servicePrice: price,
-          startTime: booking.slot?.start,
-          notes: [phone ? `Phone: ${phone}` : "", notes].filter(Boolean).join(". "),
+          serviceId: booking.service.id,
+          sizeLabel: booking.size?.label,
+          startTime: booking.slot.start,
+          notes: [phone.trim() && `Phone: ${phone.trim()}`, notes.trim()].filter(Boolean).join(" · "),
         }),
       });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        setError(data.error || "Could not create checkout. Please try again.");
-        setLoading(false);
-      }
-    } catch {
-      setError("Network error. Please check your connection.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Could not save your booking");
+      setResult({ reference: data.reference, deposit: data.deposit });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
       setLoading(false);
     }
   };
 
+  // Step 2: Swish. The deposit shown here is the one the server calculated.
+  if (result) {
+    return (
+      <div className="step-content">
+        <SwishDeposit
+          serviceTitle={booking.service?.title ?? ""}
+          deposit={result.deposit}
+          whenLabel={formattedDate}
+          timeLabel={booking.slot?.label ?? ""}
+          reference={result.reference}
+        />
+        <button
+          className="btn btn-primary"
+          onClick={() => { onSuccess?.(); router.push(`/booking/success?ref=${result.reference}`); }}
+        >
+          I've paid — finish booking
+        </button>
+        <p className="step-subtitle">Your time is reserved. We confirm your booking by email once we see your Swish.</p>
+      </div>
+    );
+  }
+
+  // Step 1: details
   return (
     <div className="step-content">
       <h2 className="step-title">Your details</h2>
-      <p className="step-subtitle">You will pay a 20% deposit to confirm your booking.</p>
+      <p className="step-subtitle">You will pay a 20% deposit with Swish to confirm your booking.</p>
+
       <div className="booking-summary">
         <div className="summary-row"><span>Service</span><strong>{booking.service?.title}</strong></div>
-        {booking.size && <div className="summary-row"><span>Size</span><strong>{booking.size.label} — {booking.size.hours_min}–{booking.size.hours_max} hrs</strong></div>}
+        {booking.size && (
+          <div className="summary-row">
+            <span>Size</span>
+            <strong>{booking.size.label} — {booking.size.hours_min}–{booking.size.hours_max} hrs</strong>
+          </div>
+        )}
         <div className="summary-row"><span>Date</span><strong>{formattedDate}</strong></div>
         <div className="summary-row"><span>Start time</span><strong>{booking.slot?.label}</strong></div>
-        <div className="summary-row"><span>Full price</span><strong>{price} SEK</strong></div>
-        <div className="summary-row"><span>Deposit due now (20%)</span><strong style={{ color: "var(--gold)" }}>{depositAmount} SEK</strong></div>
+        {discountSek > 0 && (
+          <>
+            <div className="summary-row"><span>Price</span><strong>{listPrice} SEK</strong></div>
+            <div className="summary-row">
+              <span>Offer ({discountLabel(discount)})</span>
+              <strong className="summary-discount">−{discountSek} SEK</strong>
+            </div>
+          </>
+        )}
+        <div className="summary-row"><span>Total</span><strong>{total} SEK</strong></div>
+        <div className="summary-row">
+          <span>Deposit due now (20%)</span>
+          <strong className="summary-deposit">{depositAmount} SEK</strong>
+        </div>
       </div>
+
       <div className="form-fields">
         <div className="field">
-          <label>Full name *</label>
-          <input type="text" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
+          <label htmlFor="cf-name">Full name *</label>
+          <input id="cf-name" type="text" autoComplete="name" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="field">
-          <label>Email *</label>
-          <input type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <label htmlFor="cf-email">Email *</label>
+          <input id="cf-email" type="email" autoComplete="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="field">
-          <label>Phone number</label>
-          <input type="tel" placeholder="070 000 00 00" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="cf-phone">Phone number</label>
+          <input id="cf-phone" type="tel" autoComplete="tel" placeholder="070 000 00 00" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div className="field">
-          <label>Notes for your stylist</label>
-          <textarea placeholder="e.g. shoulder-length hair, high density, preferred style..." value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+          <label htmlFor="cf-notes">Notes for your stylist</label>
+          <textarea id="cf-notes" rows={3} placeholder="e.g. shoulder-length hair, high density, preferred style..." value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       </div>
+
       {error && <div className="alert alert-error">{error}</div>}
       <button className="btn btn-primary" onClick={submit} disabled={loading}>
-        {loading ? "Preparing payment..." : `Pay ${depositAmount} SEK deposit & confirm →`}
+        {loading ? "Saving..." : `Continue to Swish — ${depositAmount} SEK deposit →`}
       </button>
     </div>
   );
 }
+
 
 // ─── Main Wizard ──────────────────────────────────────────────────────────────
 export default function BookingWizard() {
@@ -418,10 +496,9 @@ export default function BookingWizard() {
   const canRestart = booking.service || booking.size || booking.date || booking.slot;
   return (
     <div className="page-shell">
-      <header className="salon-header">
-        <div className="salon-name"> <em>Melroy</em> Beauty Salon</div>
-        <div className="salon-tagline">Professional braiding · Gothenburg</div>
-      </header>
+      <Link href="/" className="nav-logo">
+        <em>Melroy</em> Beauty Salon
+      </Link>
       <div className="booking-notice" style={{ marginBottom: "0.75rem" }}>
         <p>
           Step {step + 1} of {totalSteps}: <strong>{STEPS[step]}</strong>
