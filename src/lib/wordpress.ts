@@ -27,6 +27,9 @@ const GET_SERVICES = `
         slug
         title
         price
+        discountType
+        discountValue
+        sizes { label price hoursMin hoursMax }
         sizeVariants
         hoursNote
         available
@@ -50,6 +53,8 @@ const GET_SERVICE_BY_SLUG = `
       excerpt
       content
       price
+      discountType
+      discountValue
       category
       isPopular
       descriptionSv
