@@ -12,13 +12,13 @@ export const SITE = {
 
 // CHECK: these are the BraidsBorås contact details. Replace with this salon's own.
 export const CONTACT = {
-  email: "ami@braidsboras.se",
-  phoneDisplay: "0737 350 015",
-  phoneHref: "tel:+46737350015",
+  email: "bookings@braidsgothenburg.se",
+  phoneDisplay: "0739 958 307",
+  phoneHref: "tel:+46739958307",
 };
 
 // CHECK: WhatsApp number + Swish wording are the Borås ones.
-export const WHATSAPP_SWISH_URL = `https://wa.me/46737350019?text=${encodeURIComponent(
+export const WHATSAPP_SWISH_URL = `https://wa.me/46739958307?text=${encodeURIComponent(
   "Hi! I'm interested in booking a style and would like to secure a deposit through Swish."
 )}`;
 

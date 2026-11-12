@@ -1,6 +1,6 @@
 // next-sitemap.config.js
 module.exports = {
-  siteUrl: "https://braidsboras.se",
+  siteUrl: "https://braidsgothenburg.se",
   generateRobotsTxt: true,
   generateIndexSitemap: false,
   changefreq: "weekly",
@@ -16,7 +16,7 @@ module.exports = {
     }));
   },
   robotsTxtOptions: {
-    additionalSitemaps: ["https://braidsboras.se/sitemap.xml"],
+    additionalSitemaps: ["https://braidsgothenburg.se/sitemap.xml"],
     policies: [{ userAgent: "*", allow: "/" }],
   },
 };

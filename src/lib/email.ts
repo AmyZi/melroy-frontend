@@ -58,12 +58,12 @@ export async function sendBookingConfirmation(booking: {
 
   // Email to customer
   await transporter.sendMail({
-    from: `"BraidsInBorås" <${process.env.SMTP_USER}>`,
+    from: `"Melroy Beauty Salon" <${process.env.SMTP_USER}>`,
     to: booking.customerEmail,
     subject: `Booking confirmed – ${booking.service}`,
     html: `
       <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:2rem;color:#1a1a1a;">
-        <h1 style="font-size:1.75rem;color:#c9a96e;margin-bottom:0.25rem;">BraidsInBorås</h1>
+        <h1 style="font-size:1.75rem;color:#c9a96e;margin-bottom:0.25rem;">Melroy Beauty Salon</h1>
         <p style="color:#888;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:2rem;">Booking Confirmation</p>
 
         <p>Hi ${name},</p>
@@ -94,9 +94,9 @@ export async function sendBookingConfirmation(booking: {
           </a>
         </div>` : ""}
 
-        <p style="margin-top:2rem;">See you soon!<br/><strong>BraidsInBorås</strong></p>
+        <p style="margin-top:2rem;">See you soon!<br/><strong>Melroy Beauty Salon</strong></p>
         <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;"/>
-        <p style="font-size:0.75rem;color:#aaa;">braidsboras.se · Borås, Sweden</p>
+        <p style="font-size:0.75rem;color:#aaa;">Melroy Beauty Salon · Gothenburg, Sweden</p>
       </div>
     `,
   });
@@ -104,7 +104,7 @@ export async function sendBookingConfirmation(booking: {
   // Internal notification (skipped when confirming from admin)
   if (booking.notifySalon !== false) {
     await transporter.sendMail({
-      from: `"BraidsInBorås Booking" <${process.env.SMTP_USER}>`,
+      from: `"Melroy Beauty Salon" <${process.env.SMTP_USER}>`,
       to: process.env.SALON_EMAIL || process.env.SMTP_USER!,
       subject: `New booking – ${booking.service} – ${booking.customerName}`,
       html: `
@@ -139,7 +139,7 @@ export async function sendPendingAlert(b: {
   const when = formatStockholm(b.startTime);
 
   await transporter.sendMail({
-    from: `"BraidsInBorås Booking" <${process.env.SMTP_USER}>`,
+    from: `"Melroy Beauty Salon" <${process.env.SMTP_USER}>`,
     to: process.env.SALON_EMAIL || process.env.SMTP_USER!,
     subject: `Pending #${b.reference} – ${b.service} – ${b.customerName}`,
     text:
