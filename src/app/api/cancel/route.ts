@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const { eventId, paymentIntentId } = check.payload;
 
   try {
-    
+    // 1. Get calendar event to check appointment time
     const event = await calendar.events.get({
       calendarId: process.env.GOOGLE_CALENDAR_ID!,
       eventId,
