@@ -65,7 +65,10 @@ export async function POST(req: NextRequest) {
       console.log("[CANCEL] Deposit refunded:", refundAmount, "SEK");
     }
 
-    return NextResponse.json({ success: true, refunded, refundAmount });
+    // Swish bookings have no Stripe payment: tell the page the deposit must be refunded by hand.
+    const manualRefundDue = isRefundable && !paymentIntentId;
+
+    return NextResponse.json({ success: true, refunded, refundAmount, manualRefundDue });
   } catch (err: any) {
     console.error("[CANCEL ERROR]", err.message);
     return NextResponse.json({ error: err.message }, { status: 500 });

@@ -1,6 +1,14 @@
 import { SignJWT, jwtVerify } from "jose";
 
-
+/**
+ * Cancel-link tokens (the ?token=… in the confirmation email).
+ *
+ * - The secret has NO fallback: if CANCEL_TOKEN_SECRET is missing or short, token
+ *   creation fails loudly instead of silently using a guessable default.
+ * - Tokens are bound to this salon (issuer) and to this purpose (audience), so a
+ *   token from another site, or one signed for something else, is rejected.
+ * - By default a token stops working at the appointment time (see `expiresAt`).
+ */
 const ISSUER = "melroy-beauty-salon";
 const AUDIENCE = "cancel-booking";
 const FALLBACK_TTL = "7d";
@@ -16,7 +24,8 @@ function getSecret(): Uint8Array {
 type CancelPayload = {
   eventId: string;
   email: string;
-  paymentIntentId: string;
+  /** Stripe payments only. Swish (manual) bookings have none, so no automatic refund. */
+  paymentIntentId?: string;
 };
 
 export async function generateCancelToken(payload: CancelPayload, options: { expiresAt?: Date } = {}) {
