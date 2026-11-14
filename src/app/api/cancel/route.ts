@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { verifyCancelToken } from "@/lib/cancel-token";
+import { inspectCancelToken } from "@/lib/cancel-token";
 import { calendar } from "@/lib/google-calendar";
 
 export async function POST(req: NextRequest) {
@@ -13,16 +13,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Token required" }, { status: 400 });
   }
 
-  // Verify token
-  const payload = await verifyCancelToken(token);
-  if (!payload) {
-    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
+  // Verify token (the reason is logged on the server; the customer gets a plain message)
+  const check = await inspectCancelToken(token);
+  if (check.status !== "valid") {
+    console.error(`[CANCEL] token refused: ${check.status}: ${check.detail}`);
+    if (check.status === "misconfigured") {
+      return NextResponse.json({ error: "Cancellation is temporarily unavailable. Please contact the salon." }, { status: 500 });
+    }
+    const message =
+      check.status === "expired"
+        ? "This cancel link has expired. Please contact the salon."
+        : "This cancel link is not valid. Please use the link from your latest confirmation email.";
+    return NextResponse.json({ error: message }, { status: 401 });
   }
 
-  const { eventId, paymentIntentId } = payload;
+  const { eventId, paymentIntentId } = check.payload;
 
   try {
-    // 1. Get calendar event to check appointment time
+    
     const event = await calendar.events.get({
       calendarId: process.env.GOOGLE_CALENDAR_ID!,
       eventId,

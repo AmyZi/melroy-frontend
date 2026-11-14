@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { discountLabel } from "@/lib/pricing";
 import "@/styles/admin-extras.css";
+import { ConfirmProvider, useConfirm } from "@/components/ConfirmDialog";
 
 type Booking = {
   id: string;
@@ -34,12 +35,18 @@ type Tab = "bookings" | "services";
 
 const EMPTY_SIZE: SizeDraft = { label: "", price: "", hours_min: "", hours_max: "" };
 const EMPTY_FORM = {
-  title: "", category: "", price: "", hoursNote: "",
-  discountType: "" as DiscountType, discountValue: "",
+  title: "",
+  category: "",
+  price: "",
+  hoursNote: "",
+  discountType: "" as DiscountType,
+  discountValue: "",
 };
 
-export default function AdminDashboard() {
+function DashboardContent() {
   const router = useRouter();
+  const confirmAction = useConfirm();
+
   const [tab, setTab] = useState<Tab>("bookings");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [services, setServices] = useState<Service[]>([]);
@@ -63,11 +70,18 @@ export default function AdminDashboard() {
 
   const jsonHeaders = { "Content-Type": "application/json" };
 
+  /** One-button message in the app's own style (replaces window.alert). */
+  const notify = (title: string, message: string) =>
+    confirmAction({ title, message, confirmLabel: "OK", hideCancel: true, tone: "danger" });
+
   const fetchBookings = async () => {
     setLoadingBookings(true);
     try {
       const res = await fetch("/api/admin/bookings");
-      if (res.status === 401) { router.push("/admin"); return; }
+      if (res.status === 401) {
+        router.push("/admin");
+        return;
+      }
       const data = await res.json();
       setBookings(data.bookings || []);
     } catch (err) {
@@ -96,7 +110,14 @@ export default function AdminDashboard() {
 
   /* ── Bookings ── */
   const confirmBooking = async (id: string) => {
-    if (!confirm("Have you received the Swish deposit? This emails the confirmation to the customer.")) return;
+    const ok = await confirmAction({
+      title: "Confirm booking?",
+      message: "Have you received the Swish deposit? This emails the confirmation to the customer.",
+      confirmLabel: "Yes, deposit received",
+      cancelLabel: "Not yet",
+    });
+    if (!ok) return;
+
     setConfirming(id);
     try {
       const res = await fetch("/api/admin/bookings", {
@@ -104,10 +125,19 @@ export default function AdminDashboard() {
         headers: jsonHeaders,
         body: JSON.stringify({ id }),
       });
-      if (res.status === 401) { router.push("/admin"); return; }
+      if (res.status === 401) {
+        router.push("/admin");
+        return;
+      }
       const data = await res.json();
-      if (!res.ok) alert(data.error || "Could not confirm the booking.");
-      else if (!data.emailSent) alert("Confirmed, but the email could not be sent. Please contact the customer.");
+      if (!res.ok) {
+        await notify("Could not confirm", data.error || "Could not confirm the booking.");
+      } else if (!data.emailSent) {
+        await notify(
+          "Confirmed, but no email sent",
+          "The booking is confirmed, but the email could not be sent. Please contact the customer.",
+        );
+      }
     } finally {
       await fetchBookings();
       setConfirming(null);
@@ -115,7 +145,15 @@ export default function AdminDashboard() {
   };
 
   const cancelBooking = async (id: string) => {
-    if (!confirm("Cancel this booking? Swish deposits are refunded by you manually.")) return;
+    const ok = await confirmAction({
+      title: "Cancel this booking?",
+      message: "Swish deposits are refunded by you manually.",
+      confirmLabel: "Yes, cancel booking",
+      cancelLabel: "Keep booking",
+      tone: "danger",
+    });
+    if (!ok) return;
+
     setCancelling(id);
     await fetch(`/api/admin/bookings?id=${id}`, { method: "DELETE" });
     await fetchBookings();
@@ -148,6 +186,7 @@ export default function AdminDashboard() {
 
   const saveDiscount = async (id: string) => {
     setSaving(true);
+    let error: string | null = null;
     try {
       const res = await fetch("/api/admin/services", {
         method: "PATCH",
@@ -156,21 +195,20 @@ export default function AdminDashboard() {
       });
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || "Could not save the discount.");
+        error = data.error || "Could not save the discount.";
       } else {
         setServices((prev) =>
           prev.map((s) =>
-            s.id === id
-              ? { ...s, discountType: editType, discountValue: editType ? Number(editValue) || 0 : 0 }
-              : s
-          )
+            s.id === id ? { ...s, discountType: editType, discountValue: editType ? Number(editValue) || 0 : 0 } : s,
+          ),
         );
         setEditingId(null);
       }
     } catch {
-      alert("Network error.");
+      error = "Network error. Please check your connection and try again.";
     }
     setSaving(false);
+    if (error) await notify("Could not save the discount", error);
   };
 
   const updateSize = (i: number, field: keyof SizeDraft, value: string) =>
@@ -178,7 +216,10 @@ export default function AdminDashboard() {
 
   const createService = async () => {
     setFormError(null);
-    if (!form.title.trim()) { setFormError("Give the service a name."); return; }
+    if (!form.title.trim()) {
+      setFormError("Give the service a name.");
+      return;
+    }
 
     const sizePayload = sizes
       .filter((s) => s.label.trim())
@@ -210,7 +251,10 @@ export default function AdminDashboard() {
         }),
       });
       const data = await res.json();
-      if (res.status === 401) { router.push("/admin"); return; }
+      if (res.status === 401) {
+        router.push("/admin");
+        return;
+      }
       if (!res.ok) {
         setFormError(data.error || "Could not save the service.");
       } else {
@@ -234,12 +278,20 @@ export default function AdminDashboard() {
   const parseDescription = (desc: string = "") => {
     const lines = desc.split("\n");
     const name =
-      lines.find((l) => l.startsWith("Customer:"))?.replace("Customer:", "").trim() ||
+      lines
+        .find((l) => l.startsWith("Customer:"))
+        ?.replace("Customer:", "")
+        .trim() ||
       lines[0]?.replace("Kund:", "").trim() ||
       "—";
-    const email = lines.find((l) => l.includes("@"))?.replace("Email:", "").trim() || "—";
+    const email =
+      lines
+        .find((l) => l.includes("@"))
+        ?.replace("Email:", "")
+        .trim() || "—";
     const notes =
-      lines.find((l) => l.startsWith("Notes:") || l.startsWith("Noteringar:"))
+      lines
+        .find((l) => l.startsWith("Notes:") || l.startsWith("Noteringar:"))
         ?.replace(/Notes:|Noteringar:/, "")
         .trim() || "";
     return { name, email, notes };
@@ -247,8 +299,11 @@ export default function AdminDashboard() {
 
   const formatDate = (iso: string) =>
     new Date(iso).toLocaleDateString("en-SE", {
-      weekday: "short", day: "numeric", month: "short",
-      hour: "2-digit", minute: "2-digit",
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
       timeZone: "Europe/Stockholm",
     });
 
@@ -270,7 +325,9 @@ export default function AdminDashboard() {
           <div className="admin-title">Dashboard</div>
           <div className="admin-sub">Melroy Beauty Salon · Admin</div>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
+        <button className="btn btn-ghost btn-sm" onClick={logout}>
+          Sign out
+        </button>
       </div>
 
       <div className="stats-row">
@@ -307,7 +364,9 @@ export default function AdminDashboard() {
       {tab === "bookings" && (
         <>
           {loadingBookings ? (
-            <div className="loader"><div className="spinner" /></div>
+            <div className="loader">
+              <div className="spinner" />
+            </div>
           ) : bookings.length === 0 ? (
             <div className="empty-state">
               <span className="emoji">📅</span>
@@ -366,8 +425,8 @@ export default function AdminDashboard() {
       {tab === "services" && (
         <>
           <p className="admin-note">
-            Toggle a service off to show "Not currently taking bookings" in the booking wizard.
-            A discount is subtracted from the price customers see, and the deposit is 20% of the discounted total.
+            Toggle a service off to show "Not currently taking bookings" in the booking wizard. A discount is subtracted
+            from the price customers see, and the deposit is 20% of the discounted total.
           </p>
 
           {!showForm && (
@@ -382,19 +441,42 @@ export default function AdminDashboard() {
               <div className="service-form__grid">
                 <div className="field">
                   <label htmlFor="sf-title">Name *</label>
-                  <input id="sf-title" type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                  <input
+                    id="sf-title"
+                    type="text"
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="sf-category">Category</label>
-                  <input id="sf-category" type="text" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+                  <input
+                    id="sf-category"
+                    type="text"
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="sf-price">Price (SEK){sizes.length > 0 ? " — set by the sizes below" : " *"}</label>
-                  <input id="sf-price" type="number" min={0} disabled={sizes.length > 0} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+                  <input
+                    id="sf-price"
+                    type="number"
+                    min={0}
+                    disabled={sizes.length > 0}
+                    value={form.price}
+                    onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  />
                 </div>
                 <div className="field">
                   <label htmlFor="sf-hours">Duration note</label>
-                  <input id="sf-hours" type="text" placeholder="e.g. Time depends on hair length" value={form.hoursNote} onChange={(e) => setForm({ ...form, hoursNote: e.target.value })} />
+                  <input
+                    id="sf-hours"
+                    type="text"
+                    placeholder="e.g. Time depends on hair length"
+                    value={form.hoursNote}
+                    onChange={(e) => setForm({ ...form, hoursNote: e.target.value })}
+                  />
                 </div>
               </div>
 
@@ -402,26 +484,72 @@ export default function AdminDashboard() {
                 <div className="service-form__label">Sizes (optional)</div>
                 {sizes.map((s, i) => (
                   <div key={i} className="size-row">
-                    <input aria-label="Size name" placeholder="Medium" value={s.label} onChange={(e) => updateSize(i, "label", e.target.value)} />
-                    <input aria-label="Price" type="number" min={1} placeholder="SEK" value={s.price} onChange={(e) => updateSize(i, "price", e.target.value)} />
-                    <input aria-label="Hours min" type="number" min={0.5} step={0.5} placeholder="Hrs min" value={s.hours_min} onChange={(e) => updateSize(i, "hours_min", e.target.value)} />
-                    <input aria-label="Hours max" type="number" min={0.5} step={0.5} placeholder="Hrs max" value={s.hours_max} onChange={(e) => updateSize(i, "hours_max", e.target.value)} />
-                    <button className="btn btn-ghost btn-sm" onClick={() => setSizes(sizes.filter((_, idx) => idx !== i))}>Remove</button>
+                    <input
+                      aria-label="Size name"
+                      placeholder="Medium"
+                      value={s.label}
+                      onChange={(e) => updateSize(i, "label", e.target.value)}
+                    />
+                    <input
+                      aria-label="Price"
+                      type="number"
+                      min={1}
+                      placeholder="SEK"
+                      value={s.price}
+                      onChange={(e) => updateSize(i, "price", e.target.value)}
+                    />
+                    <input
+                      aria-label="Hours min"
+                      type="number"
+                      min={0.5}
+                      step={0.5}
+                      placeholder="Hrs min"
+                      value={s.hours_min}
+                      onChange={(e) => updateSize(i, "hours_min", e.target.value)}
+                    />
+                    <input
+                      aria-label="Hours max"
+                      type="number"
+                      min={0.5}
+                      step={0.5}
+                      placeholder="Hrs max"
+                      value={s.hours_max}
+                      onChange={(e) => updateSize(i, "hours_max", e.target.value)}
+                    />
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setSizes(sizes.filter((_, idx) => idx !== i))}
+                    >
+                      Remove
+                    </button>
                   </div>
                 ))}
-                <button className="btn btn-ghost btn-sm" onClick={() => setSizes([...sizes, { ...EMPTY_SIZE }])}>+ Add size</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setSizes([...sizes, { ...EMPTY_SIZE }])}>
+                  + Add size
+                </button>
               </div>
 
               <div className="service-form__section">
                 <div className="service-form__label">Discount (optional)</div>
                 <div className="inline-form">
-                  <select aria-label="Discount type" value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as DiscountType })}>
+                  <select
+                    aria-label="Discount type"
+                    value={form.discountType}
+                    onChange={(e) => setForm({ ...form, discountType: e.target.value as DiscountType })}
+                  >
                     <option value="">No discount</option>
                     <option value="percent">Percent (%)</option>
                     <option value="amount">Amount (SEK)</option>
                   </select>
                   {form.discountType && (
-                    <input aria-label="Discount value" type="number" min={1} placeholder={form.discountType === "percent" ? "e.g. 15" : "e.g. 100"} value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })} />
+                    <input
+                      aria-label="Discount value"
+                      type="number"
+                      min={1}
+                      placeholder={form.discountType === "percent" ? "e.g. 15" : "e.g. 100"}
+                      value={form.discountValue}
+                      onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
+                    />
                   )}
                 </div>
               </div>
@@ -431,7 +559,13 @@ export default function AdminDashboard() {
                 <button className="btn btn-primary btn-sm" onClick={createService} disabled={saving}>
                   {saving ? "Saving..." : "Save service"}
                 </button>
-                <button className="btn btn-ghost btn-sm" onClick={() => { setShowForm(false); setFormError(null); }}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setShowForm(false);
+                    setFormError(null);
+                  }}
+                >
                   Cancel
                 </button>
               </div>
@@ -439,7 +573,9 @@ export default function AdminDashboard() {
           )}
 
           {loadingServices ? (
-            <div className="loader"><div className="spinner" /></div>
+            <div className="loader">
+              <div className="spinner" />
+            </div>
           ) : (
             <div className="bookings-list">
               {services.map((service) => {
@@ -458,16 +594,34 @@ export default function AdminDashboard() {
                     <div className="booking-actions">
                       {editingId === service.id ? (
                         <div className="inline-form">
-                          <select aria-label="Discount type" value={editType} onChange={(e) => setEditType(e.target.value as DiscountType)}>
+                          <select
+                            aria-label="Discount type"
+                            value={editType}
+                            onChange={(e) => setEditType(e.target.value as DiscountType)}
+                          >
                             <option value="">No discount</option>
                             <option value="percent">Percent (%)</option>
                             <option value="amount">Amount (SEK)</option>
                           </select>
                           {editType && (
-                            <input aria-label="Discount value" type="number" min={1} value={editValue} onChange={(e) => setEditValue(e.target.value)} />
+                            <input
+                              aria-label="Discount value"
+                              type="number"
+                              min={1}
+                              value={editValue}
+                              onChange={(e) => setEditValue(e.target.value)}
+                            />
                           )}
-                          <button className="btn btn-primary btn-sm" disabled={saving} onClick={() => saveDiscount(service.id)}>Save</button>
-                          <button className="btn btn-ghost btn-sm" onClick={() => setEditingId(null)}>Cancel</button>
+                          <button
+                            className="btn btn-primary btn-sm"
+                            disabled={saving}
+                            onClick={() => saveDiscount(service.id)}
+                          >
+                            Save
+                          </button>
+                          <button className="btn btn-ghost btn-sm" onClick={() => setEditingId(null)}>
+                            Cancel
+                          </button>
                         </div>
                       ) : (
                         <button className="btn btn-ghost btn-sm" onClick={() => startDiscountEdit(service)}>
@@ -499,5 +653,13 @@ export default function AdminDashboard() {
         </>
       )}
     </div>
+  );
+}
+
+export default function AdminDashboard() {
+  return (
+    <ConfirmProvider>
+      <DashboardContent />
+    </ConfirmProvider>
   );
 }
