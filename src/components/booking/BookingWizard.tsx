@@ -5,67 +5,28 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import "@/styles/globals.css";
 import SwishDeposit from "@/components/melroy/SwishDeposit";
-import { finalPrice, depositFor, discountLabel, type Discount } from "@/lib/pricing";
+import { finalPrice, depositFor, discountLabel } from "@/lib/pricing";
+import ConsultationBanner from "@/components/booking/ConsultationBanner";
+import ServiceList from "@/components/booking/ServiceList";
+import { discountOf, type Service } from "@/lib/booking-types";
+import type { ConsultationService } from "@/lib/consultation";
+import { site } from "@/config/melroy";
 
-
+/** Step the consultation banner jumps to: 1 = Date. Use 3 to land on "Your details" instead. */
+const CONSULTATION_START_STEP = 1;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type SizeVariant = {
-  label: string;
-  price: number;
-  hours_min: number;
-  hours_max: number;
-};
-
-type Service = {
-  id: string;
-  slug: string;
-  title: string;
-  price: number;
-  discountType?: "" | "percent" | "amount";
-  discountValue?: number;
-  available: boolean;
-  sizeVariants?: string;
-  hoursNote?: string;
-   featuredImage?: {
-    sourceUrl: string;
-    altText?: string;
-  } | null;
-};
-const discountOf = (s: Service | null): Discount => ({
-  type: s?.discountType ?? "",
-  value: s?.discountValue ?? 0,
-});
-
-
 type Slot = { start: string; label: string };
 
 type BookingState = {
   service: Service | null;
-  size: SizeVariant | null;
   date: string;
   slot: Slot | null;
 };
 
-const STEPS = ["Service", "Size", "Date", "Time", "Your details"];
+const STEPS = ["Service", "Date", "Time", "Your details"];
 const WHATSAPP_NUMBER = "+46739958307";
 
-function parseVariants(json?: string): SizeVariant[] {
-  if (!json) return [];
-  try { return JSON.parse(json) || []; }
-  catch { return []; }
-}
-
-
-function PriceTag({ price, discount }: { price: number; discount: Discount }) {
-  const total = finalPrice(price, discount);
-  if (total === price) return <>{price} SEK</>;
-  return (
-    <>
-      <s className="price-old">{price}</s> <span className="price-new">{total} SEK</span>
-    </>
-  );
-}
 // ─── Loader ───────────────────────────────────────────────────────────────────
 function Loader({ text }: { text: string }) {
   return (
@@ -77,157 +38,25 @@ function Loader({ text }: { text: string }) {
 }
 
 // ─── Step 1: Service Selector ─────────────────────────────────────────────────
-function ServiceSelector({ onSelect }: { onSelect: (s: Service) => void }) {
-  const [services, setServices] = useState<Service[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/services", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => { setServices(d.services || []); setLoading(false); })
-      .catch(() => { setError("Could not load services. Please refresh."); setLoading(false); });
-  }, []);
-
+function ServiceSelector({ services, loading, error, onSelect }: {
+  services: Service[];
+  loading: boolean;
+  error: string | null;
+  onSelect: (service: Service) => void;
+}) {
   if (loading) return <Loader text="Loading services..." />;
   if (error) return <div className="alert alert-error">{error}</div>;
+
+  const whatsappFor = (service: Service) =>
+    `https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}?text=${encodeURIComponent(
+      `Hi! I'm interested in booking ${service.title} but it shows as unavailable. Could you let me know your availability?`
+    )}`;
 
   return (
     <div className="step-content">
       <h2 className="step-title">Choose a service</h2>
-      <p className="step-subtitle">Select a style to see size options and pricing.</p>
-      <div className="services-grid">
-        {services.map((service) => {
-          const isDisabled = service.available === false;
-          const variants = parseVariants(service.sizeVariants);
-          const minPrice = variants.length > 0
-              ? Math.min(...variants.map(v => v.price))
-              : service.price;
-
-            return (
-              <button
-                key={service.id}
-                role="radio"
-                aria-checked={selected === service.id}
-                aria-disabled={isDisabled}
-                disabled={isDisabled}
-                className={`service-card ${selected === service.id ? "selected" : ""} ${isDisabled ? "disabled" : ""}`}
-                style={{
-                  width: "100%",
-                  textAlign: "left",
-                  background: "none",
-                  border: "none",
-                  cursor: isDisabled ? "default" : "pointer",
-                  opacity: isDisabled ? 0.6 : 1,
-                }}
-                onClick={() => {
-                  if (isDisabled) return;
-                  setSelected(service.id);
-                  setTimeout(() => onSelect(service), 280);
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.25rem" }}>
-                  {isDisabled && (
-                    <span className="popular-badge" style={{ background: "var(--text-muted)", color: "var(--surface)" }}>
-                      Not currently taking bookings
-                    </span>
-                  )}
-                </div>
-                {service.featuredImage?.sourceUrl && (
-                  <img
-                    src={service.featuredImage.sourceUrl}
-                    alt={service.featuredImage.altText || service.title}
-                    className="service-featured-image"
-                  />
-                )}
-                <h3 className="service-name">{service.title}</h3>
-                {discountLabel(discountOf(service)) && (
-                  <span className="discount-badge">{discountLabel(discountOf(service))}</span>
-                )}
-
-                {/* Size preview — show labels if variants exist */}
-                {variants.length > 0 && (
-                  <p className="service-desc">
-                    {variants.map(v => v.label).join(" · ")}
-                  </p>
-                )}
-
-                <div className="service-footer">
-                  <span className="service-price">from <PriceTag price={minPrice} discount={discountOf(service)} /></span>
-                  {isDisabled ? (
-                    <a
-                      href={`https://wa.me/${WHATSAPP_NUMBER.replace("+", "")}?text=${encodeURIComponent(`Hi! I'm interested in booking ${service.title} but it shows as unavailable. Could you let me know your availability?`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-ghost btn-sm"
-                      style={{ fontSize: "0.75rem", padding: "0.35rem 0.75rem", textDecoration: "none" }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      💬 WhatsApp us
-                    </a>
-                  ) : (
-                    <button
-                      className="btn-inline"
-                      style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }}
-                      onClick={() => {
-                        setSelected(service.id);
-                        setTimeout(() => onSelect(service), 280);
-                      }}
-                    >
-                      <span className="select-arrow">→</span>
-                    </button>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-    </div>
-  );
-}
-
-// ─── Step 2: Size Selector ────────────────────────────────────────────────────
-function SizeSelector({ service, onSelect, onSkip }: {
-  service: Service;
-  onSelect: (size: SizeVariant) => void;
-  onSkip: () => void;
-}) {
-  const variants = parseVariants(service.sizeVariants);
-  const [selected, setSelected] = useState<string | null>(null);
-
-  // No variants — skip this step automatically
-  useEffect(() => {
-    if (variants.length === 0) onSkip();
-  }, [onSkip, variants.length]);
-
-  if (variants.length === 0) return <Loader text="Loading..." />;
-
-  return (
-    <div className="step-content">
-      <h2 className="step-title">Choose a size</h2>
-      <p className="step-subtitle">{service.title}</p>
-      {service.hoursNote && (
-        <div className="booking-notice" style={{ marginBottom: "1.25rem" }}>
-          <p>⏱ {service.hoursNote}</p>
-        </div>
-      )}
-      <div className="size-grid">
-        {variants.map((v) => (
-          <button
-            key={v.label}
-            className={`size-card ${selected === v.label ? "selected" : ""}`}
-            onClick={() => {
-              setSelected(v.label);
-              setTimeout(() => onSelect(v), 280);
-            }}
-          >
-            <span className="size-label">{v.label}</span>
-            <span className="size-price"><PriceTag price={v.price} discount={discountOf(service)} /></span>
-            <span className="size-hours">{v.hours_min}–{v.hours_max} hrs</span>
-          </button>
-        ))}
-      </div>
+      <p className="step-subtitle">Pick a service to see times and book.</p>
+      <ServiceList services={services} onSelect={onSelect} whatsappFor={whatsappFor} />
     </div>
   );
 }
@@ -354,11 +183,13 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ reference: string; deposit: number } | null>(null);
 
-  const listPrice = booking.size?.price || booking.service?.price || 0;
+  const listPrice = booking.service?.price || 0;
   const discount = discountOf(booking.service);
   const total = finalPrice(listPrice, discount);
   const discountSek = listPrice - total;
   const depositAmount = depositFor(total);
+  // A consultation priced (or discounted) to 0 has nothing to pay: no Swish step.
+  const isFree = total <= 0;
 
   const formattedDate = new Date(booking.date + "T12:00:00").toLocaleDateString("en-SE", {
     weekday: "long", day: "numeric", month: "long",
@@ -376,6 +207,27 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
     }
     setLoading(true);
     try {
+      const notesText = [phone.trim() && `Phone: ${phone.trim()}`, notes.trim()].filter(Boolean).join(" · ");
+
+      // Free booking: confirmed straight away, no deposit and no Swish.
+      if (isFree) {
+        const res = await fetch("/api/booking/free", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customerName: name.trim(),
+            customerEmail: email.trim(),
+            startTime: booking.slot.start,
+            notes: notesText,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) throw new Error(data?.error || "Could not book the consultation");
+        onSuccess?.();
+        router.push("/booking/success?free=1");
+        return;
+      }
+
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -383,9 +235,8 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
           customerName: name.trim(),
           customerEmail: email.trim(),
           serviceId: booking.service.id,
-          sizeLabel: booking.size?.label,
           startTime: booking.slot.start,
-          notes: [phone.trim() && `Phone: ${phone.trim()}`, notes.trim()].filter(Boolean).join(" · "),
+          notes: notesText,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -424,16 +275,14 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
   return (
     <div className="step-content">
       <h2 className="step-title">Your details</h2>
-      <p className="step-subtitle">You will pay a 20% deposit with Swish to confirm your booking.</p>
+      <p className="step-subtitle">
+        {isFree
+          ? "No payment needed. We will email your confirmation."
+          : "You will pay a 20% deposit with Swish to confirm your booking."}
+      </p>
 
       <div className="booking-summary">
         <div className="summary-row"><span>Service</span><strong>{booking.service?.title}</strong></div>
-        {booking.size && (
-          <div className="summary-row">
-            <span>Size</span>
-            <strong>{booking.size.label} — {booking.size.hours_min}–{booking.size.hours_max} hrs</strong>
-          </div>
-        )}
         <div className="summary-row"><span>Date</span><strong>{formattedDate}</strong></div>
         <div className="summary-row"><span>Start time</span><strong>{booking.slot?.label}</strong></div>
         {discountSek > 0 && (
@@ -445,11 +294,17 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
             </div>
           </>
         )}
-        <div className="summary-row"><span>Total</span><strong>{total} SEK</strong></div>
-        <div className="summary-row">
-          <span>Deposit due now (20%)</span>
-          <strong className="summary-deposit">{depositAmount} SEK</strong>
-        </div>
+        {isFree ? (
+          <div className="summary-row"><span>Total</span><strong>Free</strong></div>
+        ) : (
+          <>
+            <div className="summary-row"><span>Total</span><strong>{total} SEK</strong></div>
+            <div className="summary-row">
+              <span>Deposit due now (20%)</span>
+              <strong className="summary-deposit">{depositAmount} SEK</strong>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="form-fields">
@@ -473,7 +328,11 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
 
       {error && <div className="alert alert-error">{error}</div>}
       <button className="btn btn-primary" onClick={submit} disabled={loading}>
-        {loading ? "Saving..." : `Continue to Swish — ${depositAmount} SEK deposit →`}
+        {loading
+          ? "Saving..."
+          : isFree
+            ? "Confirm free consultation →"
+            : `Continue to Swish — ${depositAmount} SEK deposit →`}
       </button>
     </div>
   );
@@ -483,9 +342,28 @@ function CustomerForm({ booking, onSuccess }: { booking: BookingState; onSuccess
 // ─── Main Wizard ──────────────────────────────────────────────────────────────
 export default function BookingWizard() {
   const [step, setStep] = useState(0);
-  const [booking, setBooking] = useState<BookingState>({ service: null, size: null, date: "", slot: null });
+  const [booking, setBooking] = useState<BookingState>({ service: null, date: "", slot: null });
   const update = (data: Partial<BookingState>) => setBooking((b) => ({ ...b, ...data }));
   const totalSteps = STEPS.length;
+
+  // Services are loaded once here: the consultation banner and the service list share them.
+  const [services, setServices] = useState<Service[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/services", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { setServices(d.services || []); setServicesLoading(false); })
+      .catch(() => { setServicesError("Could not load services. Please refresh."); setServicesLoading(false); });
+  }, []);
+
+  // Skip the service list: go straight to choosing a date (then time and details).
+  const startConsultation = (consultation: ConsultationService) => {
+    update({ service: consultation, date: "", slot: null });
+    setStep(CONSULTATION_START_STEP);
+  };
+  // Only useful while still choosing what to book, and not once the consultation itself is picked.
+  const showConsultationBanner = step <= 1 && booking.service?.slug !== site.consultation.slug;
   const formattedSelectedDate = booking.date
     ? new Date(booking.date + "T12:00:00").toLocaleDateString("en-SE", {
         weekday: "short",
@@ -493,12 +371,13 @@ export default function BookingWizard() {
         month: "short",
       })
     : null;
-  const canRestart = booking.service || booking.size || booking.date || booking.slot;
+  const canRestart = booking.service || booking.date || booking.slot;
   return (
     <div className="page-shell">
       <Link href="/" className="nav-logo">
         <em>Melroy</em> Beauty Salon
       </Link>
+      {showConsultationBanner && <ConsultationBanner services={services} onBook={startConsultation} />}
       <div className="booking-notice" style={{ marginBottom: "0.75rem" }}>
         <p>
           Step {step + 1} of {totalSteps}: <strong>{STEPS[step]}</strong>
@@ -508,7 +387,7 @@ export default function BookingWizard() {
             className="btn-inline"
             style={{ background: "none", border: "none", padding: 0, marginTop: "0.25rem" }}
             onClick={() => {
-              setBooking({ service: null, size: null, date: "", slot: null });
+              setBooking({ service: null, date: "", slot: null });
               setStep(0);
             }}
           >
@@ -526,18 +405,12 @@ export default function BookingWizard() {
         ))}
       </div>
       <div className="card">
-        {(booking.service || booking.size || booking.date || booking.slot) && (
+        {(booking.service || booking.date || booking.slot) && (
           <div className="booking-summary" style={{ marginBottom: "1rem" }}>
             {booking.service && (
               <div className="summary-row">
                 <span>Service</span>
                 <strong>{booking.service.title}</strong>
-              </div>
-            )}
-            {booking.size && (
-              <div className="summary-row">
-                <span>Size</span>
-                <strong>{booking.size.label}</strong>
               </div>
             )}
             {formattedSelectedDate && (
@@ -558,17 +431,16 @@ export default function BookingWizard() {
           <button className="back-btn" onClick={() => setStep((s) => s - 1)}>← Back</button>
         )}
         {step === 0 ? (
-          <ServiceSelector onSelect={(service) => { update({ service, size: null }); setStep(1); }} />
-        ) : step === 1 ? (
-          <SizeSelector
-            service={booking.service!}
-            onSelect={(size) => { update({ size }); setStep(2); }}
-            onSkip={() => setStep(2)}
+          <ServiceSelector
+            services={services}
+            loading={servicesLoading}
+            error={servicesError}
+            onSelect={(service) => { update({ service }); setStep(1); }}
           />
+        ) : step === 1 ? (
+          <DatePicker onSelect={(date) => { update({ date }); setStep(2); }} />
         ) : step === 2 ? (
-          <DatePicker onSelect={(date) => { update({ date }); setStep(3); }} />
-        ) : step === 3 ? (
-          <TimeSlotPicker date={booking.date} onSelect={(slot) => { update({ slot }); setStep(4); }} />
+          <TimeSlotPicker date={booking.date} onSelect={(slot) => { update({ slot }); setStep(3); }} />
         ) : (
           <CustomerForm booking={booking} onSuccess={() => {}} />
         )}

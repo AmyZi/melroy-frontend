@@ -1,116 +1,86 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { isAdmin } from "@/lib/admin-auth";
-import { wpFetch } from "@/lib/wp-admin";
+import { adminGuard, wpRequest } from "@/lib/wp-admin";
 
-const discountShape = {
-  discountType: z.enum(["", "percent", "amount"]).default(""),
-  discountValue: z.number().int().min(0).default(0),
-};
+/**
+ * Admin writes for services. The field names below are the WordPress meta keys
+ * registered in the service plugin: price, category, available, hours_note, info,
+ * discount_type, discount_value.
+ */
 
-function checkDiscount(type: string, value: number): string | null {
-  if (!type) return null;
-  if (value < 1) return "Enter a discount value, or choose No discount.";
-  if (type === "percent" && value > 90) return "A percentage discount can be at most 90%.";
-  return null;
+type DiscountType = "" | "percent" | "amount";
+
+function cleanDiscount(type: unknown, value: unknown): { type: DiscountType; value: number } | string {
+  const t = (type ?? "") as DiscountType;
+  if (!["", "percent", "amount"].includes(t)) return "Unknown discount type.";
+  const v = Math.round(Number(value) || 0);
+  if (t === "") return { type: "", value: 0 };
+  if (v < 1) return "Give the discount a value.";
+  if (t === "percent" && v > 100) return "A percent discount can't be more than 100.";
+  return { type: t, value: v };
 }
 
-const CreateSchema = z.object({
-  title: z.string().trim().min(2).max(80),
-  category: z.string().trim().max(40).default(""),
-  price: z.number().int().min(0).default(0),
-  sizes: z
-    .array(
-      z.object({
-        label: z.string().trim().min(1).max(40),
-        price: z.number().int().min(1),
-        hours_min: z.number().min(0.5).max(24),
-        hours_max: z.number().min(0.5).max(24),
-      })
-    )
-    .max(8)
-    .default([]),
-  hoursNote: z.string().trim().max(200).default(""),
-  available: z.boolean().default(true),
-  ...discountShape,
-});
-
-const PatchSchema = z.object({ id: z.string().regex(/^\d+$/), ...discountShape });
-
-const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-function firstIssue(error: z.ZodError) {
-  const i = error.issues[0];
-  return `${i.path.join(".") || "request"}: ${i.message}`;
-}
-
-/** Create a new service */
+/** Create a service. */
 export async function POST(req: NextRequest) {
-  if (!(await isAdmin(req))) return unauthorized();
+  const denied = await adminGuard(req);
+  if (denied) return denied;
 
-  const parsed = CreateSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
-  const d = parsed.data;
+  const body = await req.json().catch(() => null);
+  if (!body) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const discountError = checkDiscount(d.discountType, d.discountValue);
-  if (discountError) return NextResponse.json({ error: discountError }, { status: 400 });
+  const title = String(body.title ?? "").trim();
+  const category = String(body.category ?? "").trim();
+  const hoursNote = String(body.hoursNote ?? "").trim(); // "Duration" in the form
+  const info = String(body.info ?? "").trim(); //            shown under the (i)
+  const price = Math.round(Number(body.price));
 
-  // With sizes, the list price is the cheapest size ("from X SEK")
-  const price = d.sizes.length > 0 ? Math.min(...d.sizes.map((s) => s.price)) : d.price;
-  if (price < 1) {
-    return NextResponse.json({ error: "Add a price or at least one size." }, { status: 400 });
+  if (!title || title.length > 120) return NextResponse.json({ error: "Give the service a name." }, { status: 400 });
+  if (!Number.isFinite(price) || price < 0 || price > 100000) {
+    return NextResponse.json({ error: "Give the service a price (0 for free)." }, { status: 400 });
   }
+  if (category.length > 60 || hoursNote.length > 80 || info.length > 300) {
+    return NextResponse.json({ error: "One of the fields is too long." }, { status: 400 });
+  }
+  const discount = cleanDiscount(body.discountType, body.discountValue);
+  if (typeof discount === "string") return NextResponse.json({ error: discount }, { status: 400 });
 
-  const res = await wpFetch("/wp/v2/service", {
+  const result = await wpRequest("/wp-json/wp/v2/service", {
     method: "POST",
-    body: JSON.stringify({
-      title: d.title,
+    body: {
+      title,
       status: "publish",
       meta: {
         price,
-        category: d.category,
-        available: d.available,
-        size_variants: JSON.stringify(d.sizes),
-        hours_note: d.hoursNote,
-        discount_type: d.discountType,
-        discount_value: d.discountType ? d.discountValue : 0,
+        category,
+        available: true,
+        hours_note: hoursNote,
+        info,
+        discount_type: discount.type,
+        discount_value: discount.value,
       },
-    }),
+    },
   });
+  if (!result.ok) return result.response;
 
-  if (!res.ok) {
-    console.error("[ADMIN SERVICES] create failed:", res.status, await res.text());
-    return NextResponse.json({ error: "WordPress could not save the service." }, { status: 502 });
-  }
-
-  const created = await res.json();
-  return NextResponse.json({ success: true, id: String(created.id), slug: created.slug });
+  return NextResponse.json({ success: true, id: result.data?.id });
 }
 
-/** Set or remove a discount on an existing service */
+/** Change a service's discount. */
 export async function PATCH(req: NextRequest) {
-  if (!(await isAdmin(req))) return unauthorized();
+  const denied = await adminGuard(req);
+  if (denied) return denied;
 
-  const parsed = PatchSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
-  const d = parsed.data;
+  const body = await req.json().catch(() => null);
+  const id = parseInt(String(body?.id ?? ""), 10);
+  if (!Number.isInteger(id)) return NextResponse.json({ error: "id required" }, { status: 400 });
 
-  const discountError = checkDiscount(d.discountType, d.discountValue);
-  if (discountError) return NextResponse.json({ error: discountError }, { status: 400 });
+  const discount = cleanDiscount(body.discountType, body.discountValue);
+  if (typeof discount === "string") return NextResponse.json({ error: discount }, { status: 400 });
 
-  const res = await wpFetch(`/wp/v2/service/${d.id}`, {
-    method: "POST",
-    body: JSON.stringify({
-      meta: {
-        discount_type: d.discountType,
-        discount_value: d.discountType ? d.discountValue : 0,
-      },
-    }),
+  const result = await wpRequest(`/wp-json/wp/v2/service/${id}`, {
+    method: "PUT",
+    body: { meta: { discount_type: discount.type, discount_value: discount.value } },
   });
+  if (!result.ok) return result.response;
 
-  if (!res.ok) {
-    console.error("[ADMIN SERVICES] patch failed:", res.status, await res.text());
-    return NextResponse.json({ error: "WordPress could not save the discount." }, { status: 502 });
-  }
   return NextResponse.json({ success: true });
 }

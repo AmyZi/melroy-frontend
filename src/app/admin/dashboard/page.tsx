@@ -25,20 +25,20 @@ type Service = {
   title: string;
   price: number;
   category: string;
+  hoursNote?: string;
   available: boolean;
   discountType: DiscountType;
   discountValue: number;
 };
 
-type SizeDraft = { label: string; price: string; hours_min: string; hours_max: string };
 type Tab = "bookings" | "services";
 
-const EMPTY_SIZE: SizeDraft = { label: "", price: "", hours_min: "", hours_max: "" };
 const EMPTY_FORM = {
   title: "",
   category: "",
   price: "",
   hoursNote: "",
+  info: "",
   discountType: "" as DiscountType,
   discountValue: "",
 };
@@ -59,7 +59,6 @@ function DashboardContent() {
   // add-service form
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
-  const [sizes, setSizes] = useState<SizeDraft[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -211,9 +210,6 @@ function DashboardContent() {
     if (error) await notify("Could not save the discount", error);
   };
 
-  const updateSize = (i: number, field: keyof SizeDraft, value: string) =>
-    setSizes((prev) => prev.map((s, idx) => (idx === i ? { ...s, [field]: value } : s)));
-
   const createService = async () => {
     setFormError(null);
     if (!form.title.trim()) {
@@ -221,17 +217,8 @@ function DashboardContent() {
       return;
     }
 
-    const sizePayload = sizes
-      .filter((s) => s.label.trim())
-      .map((s) => ({
-        label: s.label.trim(),
-        price: Number(s.price),
-        hours_min: Number(s.hours_min),
-        hours_max: Number(s.hours_max),
-      }));
-
-    if (sizePayload.some((s) => !(s.price > 0) || !(s.hours_min > 0) || !(s.hours_max >= s.hours_min))) {
-      setFormError("Check each size: it needs a price and hours (min to max).");
+    if (form.price.trim() === "" || !(Number(form.price) >= 0)) {
+      setFormError("Give the service a price (0 for free).");
       return;
     }
 
@@ -244,8 +231,8 @@ function DashboardContent() {
           title: form.title.trim(),
           category: form.category.trim(),
           price: Number(form.price) || 0,
-          sizes: sizePayload,
           hoursNote: form.hoursNote.trim(),
+          info: form.info.trim(),
           discountType: form.discountType,
           discountValue: Number(form.discountValue) || 0,
         }),
@@ -259,7 +246,6 @@ function DashboardContent() {
         setFormError(data.error || "Could not save the service.");
       } else {
         setForm(EMPTY_FORM);
-        setSizes([]);
         setShowForm(false);
         await fetchServices();
       }
@@ -449,84 +435,45 @@ function DashboardContent() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="sf-category">Category</label>
+                  <label htmlFor="sf-category">Group (optional)</label>
                   <input
                     id="sf-category"
                     type="text"
+                    placeholder="e.g. Dreadlocs: services with the same group share a dropdown"
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="sf-price">Price (SEK){sizes.length > 0 ? " — set by the sizes below" : " *"}</label>
+                  <label htmlFor="sf-price">Price (SEK) *</label>
                   <input
                     id="sf-price"
                     type="number"
                     min={0}
-                    disabled={sizes.length > 0}
                     value={form.price}
                     onChange={(e) => setForm({ ...form, price: e.target.value })}
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="sf-hours">Duration note</label>
+                  <label htmlFor="sf-hours">Duration</label>
                   <input
                     id="sf-hours"
                     type="text"
-                    placeholder="e.g. Time depends on hair length"
+                    placeholder="e.g. 2–3 hrs or 120 min"
                     value={form.hoursNote}
                     onChange={(e) => setForm({ ...form, hoursNote: e.target.value })}
                   />
                 </div>
-              </div>
-
-              <div className="service-form__section">
-                <div className="service-form__label">Sizes (optional)</div>
-                {sizes.map((s, i) => (
-                  <div key={i} className="size-row">
-                    <input
-                      aria-label="Size name"
-                      placeholder="Medium"
-                      value={s.label}
-                      onChange={(e) => updateSize(i, "label", e.target.value)}
-                    />
-                    <input
-                      aria-label="Price"
-                      type="number"
-                      min={1}
-                      placeholder="SEK"
-                      value={s.price}
-                      onChange={(e) => updateSize(i, "price", e.target.value)}
-                    />
-                    <input
-                      aria-label="Hours min"
-                      type="number"
-                      min={0.5}
-                      step={0.5}
-                      placeholder="Hrs min"
-                      value={s.hours_min}
-                      onChange={(e) => updateSize(i, "hours_min", e.target.value)}
-                    />
-                    <input
-                      aria-label="Hours max"
-                      type="number"
-                      min={0.5}
-                      step={0.5}
-                      placeholder="Hrs max"
-                      value={s.hours_max}
-                      onChange={(e) => updateSize(i, "hours_max", e.target.value)}
-                    />
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setSizes(sizes.filter((_, idx) => idx !== i))}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-                <button className="btn btn-ghost btn-sm" onClick={() => setSizes([...sizes, { ...EMPTY_SIZE }])}>
-                  + Add size
-                </button>
+                <div className="field">
+                  <label htmlFor="sf-info">Info shown under the (i)</label>
+                  <input
+                    id="sf-info"
+                    type="text"
+                    placeholder="e.g. Price is for medium size, shoulder length"
+                    value={form.info}
+                    onChange={(e) => setForm({ ...form, info: e.target.value })}
+                  />
+                </div>
               </div>
 
               <div className="service-form__section">
@@ -586,7 +533,8 @@ function DashboardContent() {
                     <div>
                       <div className="booking-service">{service.title}</div>
                       <div className="booking-time booking-sub">
-                        {service.category && `${service.category} · `}from {service.price} SEK
+                        {service.category && `${service.category} · `}
+                        {service.price} SEK{service.hoursNote ? ` · ${service.hoursNote}` : ""}
                         {label && <span className="badge badge--discount">{label}</span>}
                       </div>
                     </div>

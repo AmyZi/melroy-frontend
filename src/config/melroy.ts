@@ -20,7 +20,13 @@ export const site = {
     phoneDisplay: "073 995 8307",
     phoneHref: "tel:+46739958307",
   },
+  
+  stylist: "Mel",
+  consultation: { minutes: 30, slug: "consultation" },
+
 } as const;
+
+
 
 export type StyleCard = { image: string; title: string; caption: string };
 

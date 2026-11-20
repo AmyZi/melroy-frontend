@@ -1,0 +1,157 @@
+/* ==========================================================================
+   Service list: collapsible groups with one card per option (booking-app style).
+   Uses the theme variables from globals.css. Mobile first; wider layouts below.
+   ========================================================================== */
+
+.svc-root {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* ── Group header: name, count and a round chevron ───────────────────── */
+.svc-group { border-top: 1px solid var(--border, #2e2a25); }
+.svc-group:first-child { border-top: 0; }
+.svc-group__heading { margin: 0; }
+
+.svc-group__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 0;
+  background: none;
+  border: 0;
+  color: var(--text, #f0ece6);
+  text-align: left;
+  cursor: pointer;
+}
+
+.svc-group__title { font: 600 1.5rem/1.2 "Cormorant Garamond", serif; }
+
+.svc-group__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted, #8a8070);
+}
+
+.svc-group__paused { font-size: 0.75rem; }
+
+.svc-group__chevron {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--surface, #1a1714);
+  border: 1px solid var(--border, #2e2a25);
+  border-radius: 50%;
+  color: var(--text, #f0ece6);
+}
+.svc-group__chevron svg { transition: transform 0.25s ease; }
+.svc-group__toggle[aria-expanded="true"] .svc-group__chevron svg { transform: rotate(180deg); }
+
+.svc-group__panel {
+  display: grid;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  animation: svc-fade 0.2s ease-out;
+}
+
+/* ── One listing ─────────────────────────────────────────────────────── */
+.svc-card {
+  padding: 1rem 1.1rem;
+  background: var(--surface, #1a1714);
+  border: 1px solid var(--border, #2e2a25);
+  border-radius: 16px;
+}
+.svc-card--disabled { opacity: 0.65; }
+
+.svc-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.svc-card__name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text, #f0ece6);
+}
+
+.svc-info-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--gold, #c9a96e);
+  cursor: pointer;
+}
+.svc-info-btn[aria-expanded="true"] { background: rgba(201, 169, 110, 0.14); }
+
+.svc-card__note {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted, #8a8070);
+  animation: svc-fade 0.2s ease-out;
+}
+
+/* Divider, then price + duration (left) and the button (far right). */
+.svc-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border, #2e2a25);
+}
+
+.svc-card__price {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: start;
+  color: var(--text, #f0ece6);
+}
+.svc-card__price strong { font-size: 1.05rem; }
+.svc-card__duration { font-size: 0.85rem; color: var(--text-muted, #8a8070); }
+
+.svc-card__book {
+  width: auto;
+  min-width: 5.5rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.svc-info-btn:focus-visible,
+.svc-group__toggle:focus-visible {
+  outline: 2px solid var(--gold, #c9a96e);
+  outline-offset: 2px;
+}
+
+@keyframes svc-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svc-group__panel,
+  .svc-card__note { animation: none; }
+  .svc-group__chevron svg { transition: none; }
+}
+
+/* ── Tablet and up: slightly roomier ─────────────────────────────────── */
+@media (min-width: 768px) {
+  .svc-card { padding: 1.15rem 1.4rem; }
+  .svc-group__title { font-size: 1.7rem; }
+}

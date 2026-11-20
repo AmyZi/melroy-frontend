@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Nunito } from "next/font/google";
 import Nav from "@/components/Nav";
 import { GoogleAnalytics } from '@next/third-parties/google'
 import "@/styles/globals.css";
