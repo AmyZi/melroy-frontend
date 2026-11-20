@@ -81,7 +81,6 @@ export async function POST(req: NextRequest) {
       service: consultation.title,
       startTime: start.toISOString(),
       notes,
-      durationMinutes: site.consultation.minutes,
     });
 
     // 4. Confirmation email with a cancel link that works until the appointment starts.
