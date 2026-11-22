@@ -518,9 +518,6 @@ function DashboardContent() {
                   )}
                 </div>
               </div>
-              <button className="btn btn-danger btn-sm" onClick={() => deleteService(service)}>
-                Delete
-              </button>
 
               {formError && <div className="alert alert-error">{formError}</div>}
               <div className="inline-form">
@@ -613,6 +610,14 @@ function DashboardContent() {
                           <span className="switch__knob" />
                         </button>
                       </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={() => deleteService(service)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </div>
                 );
