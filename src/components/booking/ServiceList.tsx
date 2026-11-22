@@ -3,11 +3,11 @@ import { finalPrice, discountLabel, type Discount } from "@/lib/pricing";
 import { discountOf, type Service } from "@/lib/booking-types";
 import "@/styles/service-list.css";
 
+const FALLBACK_INFO = "Time varies based on hair density and length.";
+
 type Props = {
   services: Service[];
-  /** Called when the visitor presses "Boka" on a row. */
   onSelect: (service: Service) => void;
-  /** Link used by the WhatsApp button on services that are switched off. */
   whatsappFor: (service: Service) => string;
 };
 
@@ -78,25 +78,23 @@ function ServiceRow({
   const label = discountLabel(discount);
   const disabled = service.available === false;
   const duration = service.hoursNote?.trim();
-  const note = service.info?.trim();
+  const note = service.info?.trim() || FALLBACK_INFO;
 
   return (
     <article className={`svc-card${disabled ? " svc-card--disabled" : ""}`}>
       <div className="svc-card__top">
         <h4 className="svc-card__name">{service.title}</h4>
-        {note && (
-          <button
-            type="button"
-            className="svc-info-btn"
-            aria-expanded={infoOpen}
-            aria-label={`More information about ${service.title}`}
-            onClick={() => setInfoOpen((open) => !open)}
-          >
-            <InfoIcon />
-          </button>
-        )}
+        <button
+          type="button"
+          className="svc-info-btn"
+          aria-expanded={infoOpen}
+          aria-label={`More information about ${service.title}`}
+          onClick={() => setInfoOpen((open) => !open)}
+        >
+          <InfoIcon />
+        </button>
       </div>
-      {note && infoOpen && <p className="svc-card__note">{note}</p>}
+      {infoOpen && <p className="svc-card__note">{note}</p>}
 
       <div className="svc-card__bottom">
         <div className="svc-card__price">

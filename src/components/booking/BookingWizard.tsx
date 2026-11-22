@@ -9,7 +9,7 @@ import { finalPrice, depositFor, discountLabel } from "@/lib/pricing";
 import ConsultationBanner from "@/components/booking/ConsultationBanner";
 import ServiceList from "@/components/booking/ServiceList";
 import { discountOf, type Service } from "@/lib/booking-types";
-import type { ConsultationService } from "@/lib/consultation";
+import { isConsultation, type ConsultationService } from "@/lib/consultation";
 import { site } from "@/config/melroy";
 
 /** Step the consultation banner jumps to: 1 = Date. Use 3 to land on "Your details" instead. */
@@ -364,6 +364,7 @@ export default function BookingWizard() {
   };
   // Only useful while still choosing what to book, and not once the consultation itself is picked.
   const showConsultationBanner = step <= 1 && booking.service?.slug !== site.consultation.slug;
+  const listedServices = services.filter((service) => !isConsultation(service));
   const formattedSelectedDate = booking.date
     ? new Date(booking.date + "T12:00:00").toLocaleDateString("en-SE", {
         weekday: "short",
@@ -377,7 +378,6 @@ export default function BookingWizard() {
       <Link href="/" className="nav-logo">
         <em>Melroy</em> Beauty Salon
       </Link>
-      {showConsultationBanner && <ConsultationBanner services={services} onBook={startConsultation} />}
       <div className="booking-notice" style={{ marginBottom: "0.75rem" }}>
         <p>
           Step {step + 1} of {totalSteps}: <strong>{STEPS[step]}</strong>
@@ -399,6 +399,8 @@ export default function BookingWizard() {
       <div className="progress-bar">
         {STEPS.map((_, i) => <div key={i} className={`progress-seg ${i <= step ? "active" : ""}`} />)}
       </div>
+      {showConsultationBanner && <ConsultationBanner services={services} onBook={startConsultation} />}
+
       <div className="progress-labels">
         {STEPS.map((label, i) => (
           <div key={label} className={`progress-lbl ${i === step ? "active" : ""}`}>{label}</div>
@@ -432,7 +434,7 @@ export default function BookingWizard() {
         )}
         {step === 0 ? (
           <ServiceSelector
-            services={services}
+            services={listedServices}
             loading={servicesLoading}
             error={servicesError}
             onSelect={(service) => { update({ service }); setStep(1); }}

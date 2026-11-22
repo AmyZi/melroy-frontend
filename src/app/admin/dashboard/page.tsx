@@ -254,6 +254,24 @@ function DashboardContent() {
     }
     setSaving(false);
   };
+  const deleteService = async (service: Service) => {
+  const ok = await confirmAction({
+    title: `Delete "${service.title}"?`,
+    message: "It moves to the Trash in WordPress, so it can be restored from there.",
+    confirmLabel: "Yes, delete",
+    cancelLabel: "Keep",
+    tone: "danger",
+  });
+  if (!ok) return;
+
+  const res = await fetch(`/api/admin/services?id=${service.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      await notify("Could not delete", data.error || "The CMS did not delete the service.");
+      return;
+    }
+    setServices((prev) => prev.filter((s) => s.id !== service.id));
+  };
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -500,6 +518,9 @@ function DashboardContent() {
                   )}
                 </div>
               </div>
+              <button className="btn btn-danger btn-sm" onClick={() => deleteService(service)}>
+                Delete
+              </button>
 
               {formError && <div className="alert alert-error">{formError}</div>}
               <div className="inline-form">

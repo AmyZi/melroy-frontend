@@ -4,9 +4,9 @@ import { isAdmin } from "@/lib/admin-auth";
 import { wpFetch } from "@/lib/wp-admin";
 
 /**
- * Admin writes for services. Field names are the WordPress meta keys registered in the
- * service plugin: price, category, available, hours_note, info, discount_type, discount_value.
- * (size_variants is gone: each service is now one row, grouped by `category`.)
+ * Admin writes for services: create (POST), change discount (PATCH), remove (DELETE).
+ * The public list lives in /api/services. Field names are the WordPress meta keys registered
+ * in the service plugin: price, category, available, hours_note, info, discount_type, discount_value.
  */
 
 const discountShape = {
@@ -72,15 +72,19 @@ async function cmsError(res: Response, what: string): Promise<NextResponse> {
     );
   }
   if (res.status === 404) {
-    return NextResponse.json({ error: "The CMS has no 'service' content type. Activate the plugin that registers it." }, { status: 502 });
+    return NextResponse.json({ error: "The CMS has no such service. It may already have been removed." }, { status: 502 });
   }
   return NextResponse.json({ error: `WordPress could not ${what} (status ${res.status}).` }, { status: 502 });
 }
 
 /** Run a WordPress call, turning a network failure into a clear error too. */
-async function callWp(path: string, body: unknown): Promise<Response | NextResponse> {
+async function callWp(path: string, method: "POST" | "DELETE", body?: unknown): Promise<Response | NextResponse> {
   try {
-    return await wpFetch(path, { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(15_000) });
+    return await wpFetch(path, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
   } catch (error) {
     console.error("[ADMIN SERVICES] could not reach the CMS:", error);
     return NextResponse.json({ error: "Could not reach the CMS. Check NEXT_PUBLIC_WP_URL and that the CMS is running." }, { status: 502 });
@@ -101,7 +105,7 @@ export async function POST(req: NextRequest) {
   const notConfigured = cmsNotConfigured();
   if (notConfigured) return notConfigured;
 
-  const res = await callWp("/wp/v2/service", {
+  const res = await callWp("/wp/v2/service", "POST", {
     title: d.title,
     status: "publish",
     meta: {
@@ -135,7 +139,8 @@ export async function PATCH(req: NextRequest) {
   const notConfigured = cmsNotConfigured();
   if (notConfigured) return notConfigured;
 
-  const res = await callWp(`/wp/v2/service/${d.id}`, {
+  // WordPress accepts POST for updates.
+  const res = await callWp(`/wp/v2/service/${d.id}`, "POST", {
     meta: {
       discount_type: d.discountType,
       discount_value: d.discountType ? d.discountValue : 0,
@@ -143,6 +148,23 @@ export async function PATCH(req: NextRequest) {
   });
   if (res instanceof NextResponse) return res;
   if (!res.ok) return cmsError(res, "save the discount");
+
+  return NextResponse.json({ success: true });
+}
+
+/** Remove a service. It goes to the WordPress Trash, so it can be restored from wp-admin. */
+export async function DELETE(req: NextRequest) {
+  if (!(await isAdmin(req))) return unauthorized();
+
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  if (!/^\d+$/.test(id)) return NextResponse.json({ error: "id required" }, { status: 400 });
+
+  const notConfigured = cmsNotConfigured();
+  if (notConfigured) return notConfigured;
+
+  const res = await callWp(`/wp/v2/service/${id}`, "DELETE");
+  if (res instanceof NextResponse) return res;
+  if (!res.ok) return cmsError(res, "delete the service");
 
   return NextResponse.json({ success: true });
 }
