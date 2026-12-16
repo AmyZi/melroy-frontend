@@ -6,13 +6,13 @@ export const site = {
   city: "Gothenburg",
   url: "https://www.braidsgothenburg.se",
   heroImage: "/images/hero-melroy.jpg" as ImageSource, // add file to /public/images
-  heroAlt: "Client with freshly finished knotless braids at Melroy Beauty Salon",
-  eyebrow: "Braids & Locs · Göteborg",
+  heroAlt: "Melroy Beauty Salon at eke",
+  
   hero: {
-    lead: "Braids & Locs in",
+    lead: "Braids & Dreadlocs in",
     accent: "Gothenburg",
-    h2: "Knotless braids, box braids & cornrows by Melroy Beauty Salon",
-    chip: "Book online · 20% deposit secures your slot",
+    h2: "Afrikansk frisör i Göteborg: flätor, cornrows och twists för alla hårtyper",    chip: "Book online · 20% deposit secures your slot",
+    intro: "Letar du efter en afrikansk frisör i Göteborg? Hos Melroy Beauty Salon får du professionell hårvård och styling för afrohår, lockigt hår och alla andra hårtyper. Vi gör flätor, cornrows, twists, hårförlängning och nya frisyrer, med personlig service och kvalitet.",
   },
 
   contact: {
@@ -24,27 +24,45 @@ export const site = {
   stylist: "Mel",
   consultation: { minutes: 30, slug: "consultation" },
 
+  about: {
+  title: "Meet Your Stylist",
+  name: "Melvis",
+  image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/f_auto,q_auto,c_fill,g_auto,ar_4:5,w_900/melvis_owner", // replace with your photo
+  imageAlt: "Melvis, owner and hair stylist at Melroy Beauty Salon in Göteborg",
+  paragraphs: [
+    "Hi, I'm Melvis! With over 10 years of experience working with all kinds of hair textures, hairstyling has become more than just my profession – it's my passion. As the proud owner of Melroy Beauty, I love helping people feel confident, beautiful and comfortable in their own style.",
+    "I believe every head of hair is unique, and I enjoy bringing creativity and a modern touch to every look I create. Whether it's natural hair, curls, braids or contemporary hairstyles, my goal is always to make you feel special and leave my chair with a smile.",
+    "At Melroy Beauty, you're more than just a client – you're part of the family. I can't wait to welcome you!",
+  ],
+  highlights: ["10+ years experience", "All hair textures", "Braids, locs & curls"],
+},
+
 } as const;
 
 
 
-export type StyleCard = { image: string; title: string; caption: string };
+export type StyleCard = {
+  title: string;
+  caption: string;
+  image: string;
+  alt?: string; // optional, defaults to "<title> at Melroy Beauty Salon in Göteborg"
+};
 
 export const signatureFallback: StyleCard[] = [
   {
-    title: "Cornrows",
-    caption: "Clean, precise cornrow styling tailored to your pattern and density.",
-    image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/f_auto,q_auto/plain_cornrow_kdzwrn",
+  title: "Knotless Braids",
+  caption: "Lightweight, natural-looking braids with no tension at the roots.",
+  image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1797422991/knotless.jpg",
   },
   {
     title: "Stitch Braids",
     caption: "Crisp stitch braids for a sharp, defined finish that lasts.",
-    image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/f_auto,q_auto/stitch_braidsjpeg_k9v8ye",
+    image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1797422631/plain_stitch_braids.jpg",
   },
   {
-    title: "Coi Leray Braids",
-    caption: "The signature simple and bold braids.",
-    image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/f_auto,q_auto/coiLeray_mikbob",
+    title: "Dreadlocs",
+    caption: "The signature simple and dreadlocs retie.",
+    image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1797420593/dreadlocks-repairs-and-retie.jpg",
   },
 ];
 
@@ -65,3 +83,4 @@ export const chatSuggestions = [
   "Pricing and deposit",
   "Cancellation policy",
 ];
+

@@ -11,6 +11,7 @@ import TopServices from "@/components/melroy/TopServices";
 import BookingSteps, { type Step } from "@/components/melroy/BookingSteps";
 import ChatWidget from "@/components/melroy/ChatWidget";
 import StickyBook from "@/components/melroy/StickyBook";
+import MeetStylist from "@/components/melroy/MeetStylist";
 import "@/styles/styles.css";
 import "@/styles/globals.css";
 
@@ -100,6 +101,8 @@ export default async function HomePage() {
       <InfoCards />
       <WaveDivider from="ivory" to="mint" flip />
       <TopServices services={services.slice(0, 6)} />
+      <WaveDivider from="mint" to="ivory" />
+      <MeetStylist />
       <WaveDivider from="mint" to="ivory" />
 
       <section className="mb-section mb-section--ivory" id="faq" aria-labelledby="mb-faq-title">

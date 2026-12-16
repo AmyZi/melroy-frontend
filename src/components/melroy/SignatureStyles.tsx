@@ -10,8 +10,28 @@ const IDLE_BEFORE_AUTOPLAY_MS = 8000;
 const DESKTOP_QUERY = "(min-width: 768px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
+const items: StyleCard[] = signatureFallback;
+
+function Arrow({ dir }: { dir: "left" | "right" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="1.1em"
+      height="1.1em"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={dir === "left" ? "M19 12H5M11 6l-6 6 6 6" : "M5 12h14M13 6l6 6-6 6"} />
+    </svg>
+  );
+}
+
 export default function SignatureStyles() {
-  const [items, setItems] = useState<StyleCard[]>(signatureFallback);
   const [active, setActive] = useState(0);
   const [perView, setPerView] = useState(1); // cards visible at once: 1 on phones, 3 on desktop
 
@@ -22,18 +42,6 @@ export default function SignatureStyles() {
 
   // Positions the row can actually rest on (desktop can't scroll past the last full view).
   const pages = Math.max(1, items.length - perView + 1);
-
-  /* Data: CMS-managed gallery, falling back to the BraidsBorås styles. */
-  useEffect(() => {
-    fetch("/api/stylegallery", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data: { items?: StyleCard[] }) => {
-        if (Array.isArray(data.items) && data.items.length > 0) setItems(data.items);
-      })
-      .catch(() => {
-        /* keep fallback styles when the API is unavailable */
-      });
-  }, []);
 
   /* Follow the breakpoint so the nav matches what is on screen. */
   useEffect(() => {
@@ -63,7 +71,7 @@ export default function SignatureStyles() {
       }
     });
     setActive(Math.min(best, pages - 1));
-  }, [items.length, pages, perView]);
+  }, [pages, perView]);
 
   useEffect(() => {
     const root = scrollerRef.current;
@@ -137,13 +145,13 @@ export default function SignatureStyles() {
           {items.map((item, i) => (
             <li
               className="mb-card"
-              key={`${item.image}-${i}`}
+              key={`${item.title}-${i}`}
               ref={(el) => { cardRefs.current[i] = el; }}
             >
               <div className="mb-card__media">
                 <Image
                   src={item.image}
-                  alt={item.title}
+                  alt={item.alt ?? `${item.title} at Melroy Beauty Salon in Göteborg`}
                   fill
                   sizes="(min-width: 768px) 30vw, 70vw"
                   className="mb-card__img"
@@ -151,7 +159,10 @@ export default function SignatureStyles() {
               </div>
               <h3 className="mb-card__title">{item.title}</h3>
               <p className="mb-card__text">{item.caption}</p>
-              <Link href="/booking" className="mb-link">Book this style →</Link>
+              <Link href="/booking" className="mb-link">
+                Book this style
+                <Arrow dir="right" />
+              </Link>
             </li>
           ))}
         </ul>
@@ -159,13 +170,13 @@ export default function SignatureStyles() {
         {pages > 1 && (
           <div className="gallery-controls">
             <button className="gallery-arrow" onClick={prev} aria-label="Previous style">
-              ←
+              <Arrow dir="left" />
             </button>
             <div className="gallery-dots">
               {items.slice(0, pages).map((item, i) => (
                 <button
                   type="button"
-                  key={`${item.image}-pager-${i}`}
+                  key={`${item.title}-pager-${i}`}
                   className="gallery-dot"
                   onClick={() => goTo(i)}
                   aria-label={`Go to ${item.title}`}
@@ -174,7 +185,7 @@ export default function SignatureStyles() {
               ))}
             </div>
             <button className="gallery-arrow" onClick={next} aria-label="Next style">
-              →
+              <Arrow dir="right" />
             </button>
           </div>
         )}
