@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="sv">
       <body>
         {/* Google tag (gtag.js) */}
-        <GoogleAnalytics gaId="" />
+        <GoogleAnalytics gaId="G-C6D5PGWRQF" />
         <Nav />
         {children}
       </body>
