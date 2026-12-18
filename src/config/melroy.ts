@@ -50,7 +50,7 @@ export type StyleCard = {
 
 export const signatureFallback: StyleCard[] = [
   {
-  title: "Knotless Braids",
+  title: "Boho Knotless Braids",
   caption: "Lightweight, natural-looking braids with no tension at the roots.",
   image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1797422991/knotless.jpg",
   },
@@ -61,7 +61,7 @@ export const signatureFallback: StyleCard[] = [
   },
   {
     title: "Dreadlocs",
-    caption: "The signature simple and dreadlocs retie.",
+    caption: "The signature simple dreadlocs retie.",
     image: "https://res.cloudinary.com/dh1zzn3o4/image/upload/v1797420593/dreadlocks-repairs-and-retie.jpg",
   },
 ];
