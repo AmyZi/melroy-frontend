@@ -399,14 +399,13 @@ export default function BookingWizard() {
       <div className="progress-bar">
         {STEPS.map((_, i) => <div key={i} className={`progress-seg ${i <= step ? "active" : ""}`} />)}
       </div>
-      {showConsultationBanner && <ConsultationBanner services={services} onBook={startConsultation} />}
-
       <div className="progress-labels">
         {STEPS.map((label, i) => (
           <div key={label} className={`progress-lbl ${i === step ? "active" : ""}`}>{label}</div>
         ))}
       </div>
       <div className="card">
+        {showConsultationBanner && <ConsultationBanner services={services} onBook={startConsultation} />}
         {(booking.service || booking.date || booking.slot) && (
           <div className="booking-summary" style={{ marginBottom: "1rem" }}>
             {booking.service && (

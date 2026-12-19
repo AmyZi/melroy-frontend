@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   },
   description:
     "Book professional braids in Gothenburg with clear prices, secure deposit, and fast online booking. Box braids, knotless braids, cornrows, and crotchet.",
-  keywords: ["braids gothenburg", "box braids gothenburg", "hair braiding gothenburg", "knotless braids gothenburg", "crotchet install", "locs"],
+  keywords: ["", "box braids gothenburg", "hair braiding gothenburg", "knotless braids gothenburg", "crotchet install", "locs"],
     alternates: {
     canonical: "/",
   },

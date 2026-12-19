@@ -84,3 +84,48 @@ export const chatSuggestions = [
   "Cancellation policy",
 ];
 
+export type ServiceSeo = {
+  name: string;
+  title: string;
+  description: string;
+};
+
+// Keys must match each service's slug exactly
+export const serviceSeo: Record<string, ServiceSeo> = {
+  "hair-treatments-with-steam-blow-dry-and-a-trim": {
+    name: "Hair treatments with steam, blow dry and a trim",
+    title: "Steam Hair Treatment, Blow-Dry & Trim in Gothenburg | Braids Gothenburg",
+    description:
+      "Give your hair a conditioning steam treatment, blow-dry and trim in Gothenburg. See what’s included and book your appointment.",
+  },
+  "sew-in": {
+    name: "Sew-in",
+    title: "Sew-In Weave in Gothenburg | Braids Gothenburg",
+    description:
+      "Looking for a sew-in weave in Gothenburg? Learn about the service, what to prepare and how to book your appointment.",
+  },
+  "dreadlocks-repairs-and-reties": {
+    name: "Dreadlocks repairs and reties",
+    title: "Dreadlock Repair & Retie in Gothenburg | Braids Gothenburg",
+    description:
+      "Get help with dreadlock repairs and reties in Gothenburg. Find out what the service covers and book a consultation or appointment.",
+  },
+  "stitch-braids-2": {
+    name: "Stitch braids",
+    title: "Stitch Braids in Gothenburg | Braids Gothenburg",
+    description:
+      "Explore stitch braids in Gothenburg, including styling details, preparation and booking information.",
+  },
+  "micro-locs": {
+    name: "Micro locs",
+    title: "Micro Locs in Gothenburg | Braids Gothenburg",
+    description:
+      "Interested in micro locs in Gothenburg? Learn about the installation process, preparation, maintenance and booking.",
+  },
+  sisterlocs: {
+    name: "Sisterlocs",
+    title: "Sisterlocks in Gothenburg | Braids Gothenburg",
+    description:
+      "Learn about Sisterlocks in Gothenburg, including consultation, installation, maintenance and how to book.",
+  },
+};
