@@ -251,7 +251,7 @@ body:has(.mb-page) .hamburger-bar { background: var(--mb-ink); }
 }
 .mb-hero__title em { color: var(--mb-gold-deep); }   /* large text: passes 3:1 */
 .mb-hero__sub {
-  margin: 1rem auto 1.75rem;
+  margin: 0rem auto 0.75rem;
   max-width: 28rem;
   font-family: var(--mb-font-body);
   font-size: 1.05rem;
@@ -986,4 +986,9 @@ body:has(.mb-page) .hamburger-bar { background: var(--mb-ink); }
   .mb-svc__grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.mb-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
