@@ -38,7 +38,7 @@ export default function Footer() {
                     fontSize="72" 
                     letterSpacing="-1"
                   >
-                    <tspan x="10" fill="#f3e8e8">AR</tspan>
+                    <tspan x="10" fill="#e47070">AR</tspan>
                     <tspan fill="url(#arbo-gradient)">BO</tspan>
                   </text>
                 </svg>
