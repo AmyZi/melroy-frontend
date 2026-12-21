@@ -992,3 +992,25 @@ body:has(.mb-page) .hamburger-bar { background: var(--mb-ink); }
   flex-direction: column;
   gap: 1.25rem;
 }
+.footer-dev-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.footer-dev-label {
+  font-size: 0.7rem;
+  color: #444;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.footer-dev-link {
+  opacity: 0.6;
+  transition: opacity 0.3s;
+
+  &:hover {
+    opacity: 1;
+  }
+}

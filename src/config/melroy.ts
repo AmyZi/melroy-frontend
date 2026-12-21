@@ -37,6 +37,10 @@ export const site = {
   highlights: ["10+ years experience", "All hair textures", "Braids, locs & curls"],
 },
 
+theme: {
+    gold: "#C5A059;",
+}
+
 } as const;
 
 
