@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     "cornrows göteborg",
     "frisör göteborg",
     "afro hair göteborg",
+    "viking dreadlocks göteborg",
   ],
   alternates: { canonical: "/" },
   openGraph: {
@@ -37,9 +38,6 @@ export const metadata: Metadata = {
   },
 };
 
-/* ── Existing BraidsBorås content, kept as-is except brand/city. ──
-   TODO: confirm every statement below is true for this salon
-   (home studio, mobile service, 20% deposit, Swish/WhatsApp). */
 const FAQS = [
   {
     q: `Do you do regular haircuts like a classic frisör in ${site.city}?`,
