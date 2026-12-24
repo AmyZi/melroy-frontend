@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { serviceSeo } from "@/config/melroy";
+import { salonId, serviceArea, serializeJsonLd } from "@/config/salonLocation";
 import { getAllServices } from "@/lib/wordpress";
 import { getServiceMedia } from "@/lib/serviceMedia";
 import ServiceContent from "@/components/melroy/ServiceContent";
@@ -134,14 +135,14 @@ export default async function ServicePage({ params }: Props) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: serializeJsonLd({
             "@context": "https://schema.org",
             "@type": "Service",
             name,
             description: intro,
             ...(imageSrc && { image: imageSrc }),
-            areaServed: { "@type": "City", name: "Göteborg" },
-            provider: { "@type": "HairSalon", name: "Melroy Beauty Salon" },
+            areaServed: serviceArea(),
+            provider: { "@id": salonId },
             ...(service.price > 0 && {
               offers: { "@type": "Offer", price: service.price, priceCurrency: "SEK" },
             }),
