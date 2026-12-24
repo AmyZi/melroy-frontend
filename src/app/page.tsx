@@ -2,6 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getServices } from "@/lib/api";
 import { site } from "@/config/melroy";
+import { LocalBusinessSchema } from "@/components/seo/SchemaOrg";
+import ServiceCoverage from "@/components/melroy/ServiceCoverage";
+import { serializeJsonLd } from "@/config/salonLocation";
 import Footer from "@/components/Footer";
 import Hero from "@/components/melroy/Hero";
 import WaveDivider from "@/components/melroy/WaveDivider";
@@ -80,20 +83,11 @@ export default async function HomePage() {
       acceptedAnswer: { "@type": "Answer", text: faq.a },
     })),
   };
-  const localBusinessJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "HairSalon",
-    name: site.name,
-    url: site.url,
-    email: site.contact.email,
-    areaServed: site.city,
-    priceRange: "SEK",
-  };
 
   return (
     <main className="mb-page">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }} />
+      <LocalBusinessSchema />
 
       <Hero />
       <WaveDivider from="blush" to="ivory" />
@@ -132,6 +126,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <ServiceCoverage />
       <Footer />
       <StickyBook />
       <ChatWidget />
